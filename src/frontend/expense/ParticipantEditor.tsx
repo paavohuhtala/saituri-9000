@@ -34,8 +34,8 @@ const CardHeader = styled.div<{ $selected: boolean }>`
   ${({ $selected }) =>
     $selected &&
     css`
-    border-radius: 16px 16px 0 0;
-  `}
+      border-radius: 16px 16px 0 0;
+    `}
 
   background-color: ${({ $selected }) => ($selected ? gray.x800 : gray.x900)};
   &:hover {

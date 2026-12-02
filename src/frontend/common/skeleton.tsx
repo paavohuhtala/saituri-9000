@@ -12,12 +12,7 @@ const skeletonAnimation = keyframes`
 
 export const skeletonStyle = css`
   background-color: ${gray.x700};
-  background-image: linear-gradient(
-    90deg,
-    ${gray.x700},
-    ${gray.x800},
-    ${gray.x700}
-  );
+  background-image: linear-gradient(90deg, ${gray.x700}, ${gray.x800}, ${gray.x700});
   background-size: 1000px 1000px;
   background-repeat: repeat-x;
   animation: ${skeletonAnimation} 2s linear infinite;

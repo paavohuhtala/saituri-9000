@@ -1,4 +1,3 @@
-
 # Saituri 9000
 
 Expense tracking for small groups AKA self-hosted WeShare replacement.
@@ -41,9 +40,10 @@ Backend is automatically restarted on changes. Frontend will hot reload on chang
 
 Saituri supports integration / browser tests using Playwright. Tests require Docker Compose, because they run against a real PostgreSQL instance. Test scripts build, start and stop the necessary infrastructure automatically.
 
-Running tests requires installing a Playwright-specific version of Chromium, which can be accomplished with `pnpm playwright install chromium`. This needs to be run after each notable release 
+Running tests requires installing a Playwright-specific version of Chromium, which can be accomplished with `pnpm playwright install chromium`. This needs to be run after each notable release
 
 There are two different ways to run the tests:
+
 - `pnpm test:e2e:ci`
   - This runs the tests once and prints the results to the terminal. There is some overhead in starting and stopping the infrastructure, so this is better suited for CI than for local development.
 - `pnpm test:e2e:ui`
@@ -60,4 +60,3 @@ Tests are run in GitHub Actions as a part of the CI pipeline. Error traces are u
 - The server should now be running on http://localhost:3001 (or whatever you set `PORT` to in `.env`).
 
 You can use `/api/health` for health checks.
-

@@ -37,7 +37,6 @@ const ExpenseCreatedAnimationContainer = styled.div`
   color: ${pink.x900};
   border-radius: 50%;
 
-
   svg {
     animation: ${expenseCreatedAnimation} 1s cubic-bezier(0.165, 0.84, 0.44, 1) infinite;
   }

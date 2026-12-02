@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_USER: postgres
       POSTGRES_DB: saituri
-      TZ: 'UTC'
+      TZ: "UTC"
     ports:
       - 127.0.0.1:5499:5432
     tmpfs:

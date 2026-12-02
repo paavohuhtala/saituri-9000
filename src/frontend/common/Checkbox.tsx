@@ -23,7 +23,8 @@ const Container = styled.div`
   position: relative;
   cursor: pointer;
 
-  &:hover, ${Label}:hover & {
+  &:hover,
+  ${Label}:hover & {
     background: ${gray.x700};
   }
 `;

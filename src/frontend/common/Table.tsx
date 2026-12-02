@@ -11,7 +11,9 @@ export const Table = styled.table`
   display: grid;
   overflow-x: auto;
 
-  thead, tbody, tr {
+  thead,
+  tbody,
+  tr {
     display: contents;
   }
 

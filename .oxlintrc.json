@@ -1,11 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "typescript",
-    "unicorn",
-    "oxc",
-    "react"
-  ],
+  "plugins": ["typescript", "unicorn", "oxc", "react"],
   "categories": {
     "correctness": "error"
   },
@@ -20,7 +15,5 @@
       }
     ]
   },
-  "ignorePatterns": [
-    "db/generated/**"
-  ]
+  "ignorePatterns": ["db/generated/**"]
 }
