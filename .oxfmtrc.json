@@ -11,5 +11,5 @@
   "arrowParens": "always",
   "bracketSameLine": false,
   "bracketSpacing": true,
-  "ignorePatterns": ["db/migrations/**", "license.md", "pnpm-workspace.yaml"]
+  "ignorePatterns": ["db/migrations/**", "license.md", "pnpm-workspace.yaml", "src/backend/generated/**"]
 }

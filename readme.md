@@ -18,9 +18,9 @@ Expense tracking for small groups AKA self-hosted WeShare replacement.
 2. Install dependencies: `pnpm install`
 3. Start local PostgreSQL: `pnpm infra:dev:up`
 4. Run migrations: `pnpm db:dev:migrate`
-5. Previous step should automatically generate the database client, but if it didn't, generate it manually with `pnpm db:generate-client`.
+5. Generate the database client: `pnpm db:generate-client`
 
-Remember to run migrations and / or generate the database client when the database schema changes.
+Remember to run migrations and generate the database client when the database schema changes.
 
 ## Development
 

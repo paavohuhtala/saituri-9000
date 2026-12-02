@@ -1,7 +1,5 @@
 # Alpine version is pinned on purpose: an OS bump under a floating tag can silently break native deps (e.g. Prisma engines)
 FROM node:26-alpine3.24 AS base
-# Prisma 5 detects the OpenSSL version via the openssl binary on Alpine 3.21+
-RUN apk add --no-cache openssl
 # Keep in sync with packageManager in package.json
 RUN npm install -g pnpm@12.25.1
 WORKDIR /app
@@ -15,13 +13,11 @@ COPY public public
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
-# Copy DB schema and generate client
+# Copy DB schema and source code, generate DB client and build
+COPY tsconfig.json prisma.config.ts ./
 COPY db db
-RUN pnpm db:generate-client
-
-# Copy source code and build
-COPY tsconfig.json .
 COPY src src
+RUN pnpm db:generate-client
 RUN pnpm build
 
 FROM base AS app
@@ -39,6 +35,7 @@ RUN pnpm install --prod --frozen-lockfile --store-dir /tmp/pnpm-store \
 
 COPY --from=builder /app/build/ ./build/
 COPY --from=builder /app/db/ ./db/
+COPY --from=builder /app/prisma.config.ts ./
 COPY --from=builder /app/dist/ ./dist/
 COPY --from=builder /app/public/ ./public/
 

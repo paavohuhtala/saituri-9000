@@ -11,3 +11,4 @@ build
 /playwright/.cache/
 logs
 vite-cache
+/src/backend/generated/

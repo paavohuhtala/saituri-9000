@@ -15,5 +15,5 @@
       }
     ]
   },
-  "ignorePatterns": ["db/generated/**"]
+  "ignorePatterns": ["src/backend/generated/**"]
 }

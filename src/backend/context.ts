@@ -1,6 +1,7 @@
 import pino from "pino";
 import pretty from "pino-pretty";
-import { PrismaClient } from "../../db/generated/client/index.js";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "./generated/prisma/client.ts";
 import { mkdir } from "node:fs/promises";
 
 export type Environment = "development" | "production" | "test";
@@ -47,20 +48,19 @@ function getConfig(env: "development" | "production"): BackendConfig {
   };
 }
 
-export function createPrismaClient(databaseUrl?: string): PrismaClient {
-  const client = new PrismaClient(
-    databaseUrl
-      ? {
-          datasources: {
-            db: {
-              url: databaseUrl,
-            },
-          },
-        }
-      : undefined,
-  );
+export function createPrismaClient(databaseUrl = process.env.DATABASE_URL): PrismaClient {
+  if (!databaseUrl) {
+    throw new Error("DATABASE_URL is not set");
+  }
 
-  return client;
+  const adapter = new PrismaPg({
+    connectionString: databaseUrl,
+    // The pg adapter ignores the UTC offset when parsing timestamptz values, so they would be shifted
+    // by the server's time zone (e.g. TZ=Europe/Helsinki in Docker). Force UTC for the session.
+    options: "-c TimeZone=UTC",
+  });
+
+  return new PrismaClient({ adapter });
 }
 
 export async function createContext(): Promise<BackendContext> {

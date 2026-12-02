@@ -3,7 +3,7 @@ import express from "express";
 import { type BackendContext, type BackendConfig, createPrismaClient } from "./context.ts";
 import { createServer } from "./server.ts";
 import { execSync } from "node:child_process";
-import type { PrismaClient } from "../../db/generated/client/index.js";
+import type { PrismaClient } from "./generated/prisma/client.ts";
 import { Parser, Response, type Route, route, router } from "typera-express";
 import { TEST_SERVER_FIRST_PORT, TEST_SERVER_HEALTH_CHECK_PORT, TestApiCommand } from "./testCommon.ts";
 import pino from "pino";
@@ -32,7 +32,7 @@ async function prepareTestDatabase(): Promise<PrismaClient> {
   const now = new Date();
   // Create / reset primary test database
   console.log("Preparing test database");
-  execSync("pnpm exec prisma migrate reset --force --skip-generate", {
+  execSync("pnpm exec prisma migrate reset --force", {
     env: {
       ...process.env,
       DATABASE_URL: databaseUrl,

@@ -15,5 +15,5 @@ node_modules
 pnpm-debug.log
 Dockerfile
 *compose.yml
-db/generated
+src/backend/generated
 vite-cache
