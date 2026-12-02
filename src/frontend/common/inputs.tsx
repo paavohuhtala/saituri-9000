@@ -1,6 +1,7 @@
 import styled, { css } from "styled-components";
 import { blue, gray } from "../theme";
 
+// The placeholder is dimmer and italic, so that an example value isn't mistaken for a filled field
 const baseInputStyle = css`
   display: flex;
   flex-direction: row;
@@ -18,7 +19,8 @@ const baseInputStyle = css`
   }
 
   &::placeholder {
-    color: ${gray.x300};
+    color: ${gray.x400};
+    font-style: italic;
   }
 `;
 
