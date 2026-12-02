@@ -76,9 +76,6 @@ async function createTestContext(index: number): Promise<BackendContext> {
     pino.multistream([
       // Don't log to file in CI
       ...(isCi ? [] : [{ stream: pino.destination({ dest: `logs/test-${index}.log`, append: false, sync: true }) }]),
-      // For some reason TypeScript in VS Code and Typescript in a terminal do not agree on the type of pretty
-      // VS Code says it's an object, tsc says it's a function (which is correct)
-      // @ts-ignore
       { stream: pretty({ colorize: true, sync: true }) },
     ]),
   );

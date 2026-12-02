@@ -91,9 +91,6 @@ export async function createContext(): Promise<BackendContext> {
     { name: "saituri" },
     pino.multistream([
       { stream: pino.destination({ dest: `logs/${env}.log`, append: true, sync: true }) },
-      // For some reason TypeScript in VS Code and Typescript in a terminal do not agree on the type of pretty
-      // VS Code says it's an object, tsc says it's a function (which is correct)
-      // @ts-ignore
       { stream: pretty({ colorize: true, sync: true }) },
     ]),
   );
