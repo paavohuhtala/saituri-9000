@@ -2,16 +2,18 @@ import { expect } from "@playwright/test";
 import { sTest } from "../sTest";
 import type { FrontPageModel } from "../pom/FrontPageModel";
 
-/** Creates two members and a group with both of them, and opens the group */
-async function createGroupWithMembers(frontPage: FrontPageModel) {
+/** Creates the members and a group with all of them, and opens the group */
+async function createGroupWithMembers(frontPage: FrontPageModel, names = ["Aino", "Bertta"]) {
   await frontPage.goto();
-  await frontPage.addMember("Aino");
-  await frontPage.addMember("Bertta");
+  for (const name of names) {
+    await frontPage.addMember(name);
+  }
   await frontPage.addExpenseGroup("Mökkireissu");
 
   const groupPage = await frontPage.openExpenseGroup("Mökkireissu");
-  await groupPage.addMember("Aino");
-  await groupPage.addMember("Bertta");
+  for (const name of names) {
+    await groupPage.addMember(name);
+  }
   return groupPage;
 }
 
@@ -118,4 +120,47 @@ sTest("a participant can be given a fractional weight", async ({ frontPage }) =>
 
   // Aino pays 10 € and Bertta 5 €
   await expect(groupPage.memberBalance("Bertta")).toHaveText("− 5,00 €");
+});
+
+sTest("debts are settled with as few payments as possible", async ({ frontPage }) => {
+  const groupPage = await createGroupWithMembers(frontPage, ["Aino", "Bertta", "Cecilia"]);
+
+  // Aino pays for herself and Bertta, then Bertta pays the same for herself and Cecilia. Bertta is even, so instead of
+  // Cecilia paying Bertta and Bertta paying Aino, Cecilia pays Aino directly.
+  let editor = await groupPage.openNewExpense();
+  await editor.nameInput.fill("Bensa");
+  await editor.amountInput.fill("20");
+  await editor.toggleParticipant("Cecilia");
+  await editor.selectPayer("Aino");
+  await editor.save();
+
+  editor = await groupPage.openNewExpense();
+  await editor.nameInput.fill("Ruoka");
+  await editor.amountInput.fill("20");
+  await editor.toggleParticipant("Aino");
+  await editor.selectPayer("Bertta");
+  await editor.save();
+
+  await expect(groupPage.memberBalance("Aino")).toHaveText("10,00 €");
+  await expect(groupPage.memberBalance("Bertta")).toHaveText("0,00 €");
+  await expect(groupPage.memberBalance("Cecilia")).toHaveText("− 10,00 €");
+  await expect(groupPage.debtsOf("Cecilia")).toContainText("10,00 €");
+  await expect(groupPage.debtsOf("Bertta")).not.toContainText("€");
+
+  const payments = await groupPage.openPayments();
+  await payments.selectPayer("Bertta");
+  await expect(payments.noDebtsMessage).toBeVisible();
+
+  await payments.selectPayer("Cecilia");
+  await expect(payments.markAsPaidButtons).toHaveCount(1);
+  await expect(payments.card("Aino")).toContainText("10,00 €");
+  await payments.markAsPaidButtons.click();
+  await expect(payments.noDebtsMessage).toBeVisible();
+
+  await frontPage.goto();
+  await frontPage.openExpenseGroup("Mökkireissu");
+  for (const name of ["Aino", "Bertta", "Cecilia"]) {
+    await expect(groupPage.memberBalance(name)).toHaveText("0,00 €");
+    await expect(groupPage.debtsOf(name)).not.toContainText("€");
+  }
 });

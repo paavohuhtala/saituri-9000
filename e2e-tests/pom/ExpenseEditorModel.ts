@@ -27,6 +27,11 @@ export class ExpenseEditorModel {
     return this.participant(name).getByRole("textbox", { name: "Kerroin" });
   }
 
+  /** Adds the member to the participants or removes them */
+  async toggleParticipant(name: string) {
+    await this.participant(name).getByRole("button", { name, exact: true }).click();
+  }
+
   async selectPayer(name: string) {
     await this.payerSelect.selectOption({ label: name });
   }

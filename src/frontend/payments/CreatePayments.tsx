@@ -181,27 +181,20 @@ export function CreatePayments() {
       return [];
     }
 
-    const { members, balanceMatrix } = data;
+    const { members, settlement } = data;
 
-    if (!balanceMatrix || !payerId) {
+    if (!payerId) {
       return [];
     }
 
-    const pendingPayments = Object.entries(balanceMatrix[payerId] ?? {}).filter(([_, amount]) => amount < 0);
+    return settlement.flatMap((transfer) => {
+      const member = members.find((m) => m.id === transfer.payeeId);
 
-    return pendingPayments.flatMap(([memberId, amount]) => {
-      const member = members.find((m) => m.id === memberId);
-
-      if (!member) {
+      if (transfer.payerId !== payerId || !member) {
         return [];
       }
 
-      return [
-        {
-          member,
-          amount: Math.round(-amount),
-        },
-      ];
+      return [{ member, amount: transfer.amount }];
     });
   }, [data, payerId]);
 

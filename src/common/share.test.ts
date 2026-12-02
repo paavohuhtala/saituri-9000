@@ -5,9 +5,12 @@ import type { DbType } from "./domain.ts";
 import {
   calculateBalanceMatrix,
   calculatePersonalBalances,
+  calculateSettlement,
   calculateShares,
   calculateSuggestedPayerId,
   type ParticipantWithWeight,
+  type Transfer,
+  transfersToMatrix,
 } from "./share.ts";
 
 const participants = (...weights: [string, number][]): ParticipantWithWeight[] =>
@@ -152,13 +155,125 @@ describe("calculateBalanceMatrix", () => {
 
 describe("calculateSuggestedPayerId", () => {
   test("suggests the participant who owes the most", () => {
-    const matrix = calculateBalanceMatrix(
-      group(["a", "b"], [{ amount: 1000, payerId: "a", participants: participants(["a", 1], ["b", 1]) }]),
-    );
-    assert.equal(calculateSuggestedPayerId(matrix, ["a", "b"]), "b");
+    assert.equal(calculateSuggestedPayerId({ a: 500, b: -300, c: -200 }, ["a", "b", "c"]), "b");
   });
 
-  test("handles participants missing from the matrix", () => {
-    assert.equal(calculateSuggestedPayerId({ a: {} }, ["a", "new"]), "a");
+  test("only considers participants", () => {
+    assert.equal(calculateSuggestedPayerId({ a: 500, b: -300, c: -200 }, ["a", "c"]), "c");
+  });
+
+  test("treats members without a balance as even", () => {
+    assert.equal(calculateSuggestedPayerId({ a: 100 }, ["a", "new"]), "new");
+  });
+});
+
+/** Applies transfers to balances: paying raises the payer's balance and lowers the payee's */
+function applyTransfers(balances: Record<string, number>, transfers: Transfer[]) {
+  const result = { ...balances };
+  for (const { payerId, payeeId, amount } of transfers) {
+    result[payerId] = (result[payerId] ?? 0) + amount;
+    result[payeeId] = (result[payeeId] ?? 0) - amount;
+  }
+  return result;
+}
+
+function assertSettles(balances: Record<string, number>, transfers: Transfer[]) {
+  for (const [id, balance] of Object.entries(applyTransfers(balances, transfers))) {
+    assert.equal(balance, 0, `balance of ${id} after ${JSON.stringify(transfers)}`);
+  }
+  for (const { amount } of transfers) {
+    assert.ok(Number.isInteger(amount) && amount > 0, `transfer of ${amount}`);
+  }
+  const nonzero = Object.values(balances).filter((balance) => balance !== 0).length;
+  assert.ok(transfers.length <= Math.max(nonzero - 1, 0), `${transfers.length} transfers for ${nonzero} balances`);
+}
+
+describe("calculateSettlement", () => {
+  test("needs no transfers when everyone is even", () => {
+    assert.deepEqual(calculateSettlement({ a: 0, b: 0 }), []);
+    assert.deepEqual(calculateSettlement({}), []);
+  });
+
+  test("lets a debtor pay a creditor they owe nothing to directly", () => {
+    // A paid for A and B, B paid the same for B and C: B is even, and C pays A directly
+    const matrix = calculateBalanceMatrix(
+      group(
+        ["a", "b", "c"],
+        [
+          { amount: 2000, payerId: "a", participants: participants(["a", 1], ["b", 1]) },
+          { amount: 2000, payerId: "b", participants: participants(["b", 1], ["c", 1]) },
+        ],
+      ),
+    );
+    assert.deepEqual(calculateSettlement(calculatePersonalBalances(matrix)), [
+      { payerId: "c", payeeId: "a", amount: 1000 },
+    ]);
+  });
+
+  test("pairs exactly matching amounts first", () => {
+    // Largest first alone would take four transfers: c -> a 400, d -> a 100, d -> b 200 and e -> b 100
+    const balances = { a: 500, b: 300, c: -400, d: -300, e: -100 };
+    assert.deepEqual(calculateSettlement(balances), [
+      { payerId: "d", payeeId: "b", amount: 300 },
+      { payerId: "c", payeeId: "a", amount: 400 },
+      { payerId: "e", payeeId: "a", amount: 100 },
+    ]);
+  });
+
+  test("gives the same plan regardless of the order of balances", () => {
+    const balances = { a: 500, b: 500, c: -500, d: -250, e: -250 };
+    const reversed = Object.fromEntries(Object.entries(balances).reverse());
+    assert.deepEqual(calculateSettlement(balances), calculateSettlement(reversed));
+  });
+
+  test("settles random balances with fewer transfers than balances", () => {
+    // A small deterministic generator, so that failures can be reproduced
+    let seed = 1;
+    const random = (max: number) => {
+      seed = (seed * 16807) % 2147483647;
+      return seed % max;
+    };
+
+    for (let round = 0; round < 500; round++) {
+      const memberCount = 2 + random(8);
+      const balances: Record<string, number> = {};
+      let sum = 0;
+      for (let i = 0; i < memberCount - 1; i++) {
+        balances[`m${i}`] = random(20001) - 10000;
+        sum += balances[`m${i}`];
+      }
+      balances[`m${memberCount - 1}`] = -sum;
+
+      assertSettles(balances, calculateSettlement(balances));
+    }
+  });
+
+  test("a plan stays valid as its transfers are paid one by one", () => {
+    const balances = { a: 1234, b: 766, c: -1000, d: -700, e: -300 };
+    let remaining: Record<string, number> = balances;
+
+    for (let paid = 0; paid < 10; paid++) {
+      const plan = calculateSettlement(remaining);
+      if (plan.length === 0) {
+        break;
+      }
+      assertSettles(remaining, plan);
+      // Pay the last transfer of the plan, then plan again
+      remaining = applyTransfers(remaining, plan.slice(-1));
+    }
+
+    assert.deepEqual(calculateSettlement(remaining), []);
+  });
+});
+
+describe("transfersToMatrix", () => {
+  test("records what each payer pays each payee", () => {
+    assert.deepEqual(
+      transfersToMatrix([
+        { payerId: "c", payeeId: "a", amount: 300 },
+        { payerId: "c", payeeId: "b", amount: 200 },
+      ]),
+      { a: { c: 300 }, b: { c: 200 }, c: { a: -300, b: -200 } },
+    );
   });
 });

@@ -11,7 +11,7 @@ import {
   type ExpenseGroupsResponse,
 } from "../common/api.ts";
 import { type DbType, NewExpenseGroup, NewExpenseGroupMember } from "../common/domain.ts";
-import { calculateBalanceMatrix } from "../common/share.ts";
+import { calculateBalanceMatrix, calculatePersonalBalances, calculateSettlement } from "../common/share.ts";
 import type { BackendContext } from "./context.ts";
 import { type AppEnv, jsonBody } from "./hono.ts";
 
@@ -114,9 +114,11 @@ export function createExpenseGroupApi({ db }: BackendContext) {
         members: expenseGroup.members.map(({ member }) => member),
       };
 
+      const balanceMatrix = calculateBalanceMatrix(mappedGroup);
       const response: DbType<ExpenseGroupResponse> = {
         ...mappedGroup,
-        balanceMatrix: calculateBalanceMatrix(mappedGroup),
+        balanceMatrix,
+        settlement: calculateSettlement(calculatePersonalBalances(balanceMatrix)),
       };
 
       return c.json(response);

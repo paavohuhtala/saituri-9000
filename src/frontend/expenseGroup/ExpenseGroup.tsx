@@ -16,6 +16,7 @@ import { Payments } from "./Payments";
 import { LoadingIndicator } from "../common/LoadingIndicator";
 import { MutationError } from "../common/MutationError";
 import { skipToken } from "@reduxjs/toolkit/query";
+import { transfersToMatrix } from "../../common/share";
 
 export function ExpenseGroup() {
   const { expenseGroupId } = useParams();
@@ -33,6 +34,9 @@ export function ExpenseGroup() {
 
     return allMembers.filter((member) => !data?.members.find((m) => m.id === member.id));
   }, [allMembers, data]);
+
+  // The matrix shows the planned payments rather than who owes whom, as payments don't follow the pairwise debts
+  const settlementMatrix = React.useMemo(() => transfersToMatrix(data?.settlement ?? []), [data]);
 
   const onChangeSelectedMember = (event: React.ChangeEvent<HTMLSelectElement>) => {
     setSelectedMember(event.target.value);
@@ -115,7 +119,7 @@ export function ExpenseGroup() {
         </ViewSubtitle>
         <Checkbox label="Näytä negatiiviset balanssit" checked={showNegative} onChange={onChangeShowNegative} />
       </HorizontalContainer>
-      <BalanceMatrix expenseGroup={data} showNegative={showNegative} />
+      <BalanceMatrix members={members} matrix={settlementMatrix} showNegative={showNegative} />
 
       <ViewSubtitle>Maksut</ViewSubtitle>
       <ButtonLink to={`/expense-group/${expenseGroupId}/payments/new`}>

@@ -89,15 +89,12 @@ export function calculateBalanceMatrix(group: DbType<ExpenseGroupWithFullDetails
   return balanceMatrix;
 }
 
-export function calculateSuggestedPayerId(matrix: BalanceMatrix, participantIds: string[]): string {
-  const sortedBalanceAndId = _.sortBy(
-    participantIds.map((payerId): [number, string] => [
-      participantIds.reduce((acc, payeeId) => acc + (matrix[payerId]?.[payeeId] ?? 0), 0),
-      payerId,
-    ]),
-    (e) => e[0],
-  );
-  return sortedBalanceAndId[0][1];
+/**
+ * Suggests who should pay the next expense: the participant whose balance is the lowest, i.e. who owes the group the
+ * most. Paying the expense evens out the balances.
+ */
+export function calculateSuggestedPayerId(balances: BalancePerMember, participantIds: string[]): string {
+  return _.sortBy(participantIds, (id) => balances[id] ?? 0)[0];
 }
 
 export type BalancePerMember = Partial<Record<string, number>>;
@@ -110,4 +107,80 @@ export function calculatePersonalBalances(matrix: BalanceMatrix): BalancePerMemb
     },
     {} as Partial<Record<string, number>>,
   );
+}
+
+export interface Transfer {
+  payerId: string;
+  payeeId: string;
+  amount: number;
+}
+
+/**
+ * Plans payments that settle everyone's balance with few transfers, at most one fewer than there are members with a
+ * nonzero balance. Only the balances matter, not who owes whom in the balance matrix: someone who owes money may pay
+ * a member they never shared an expense with.
+ *
+ * Debtors and creditors whose amounts match exactly are paired first, then the largest debts go to the largest
+ * credits. Ties are broken by member id, so the same balances always give the same plan.
+ */
+export function calculateSettlement(balances: BalancePerMember): Transfer[] {
+  const byAmountThenId = <T extends { id: string; amount: number }>(entries: T[]) =>
+    _.sortBy(entries, [({ amount }) => -amount, ({ id }) => id]);
+
+  const entries = Object.entries(balances).map(([id, balance]) => ({ id, balance: balance ?? 0 }));
+  const debtors = byAmountThenId(
+    entries.filter(({ balance }) => balance < 0).map(({ id, balance }) => ({ id, amount: -balance })),
+  );
+  const creditors = byAmountThenId(
+    entries.filter(({ balance }) => balance > 0).map(({ id, balance }) => ({ id, amount: balance })),
+  );
+
+  const transfers: Transfer[] = [];
+  const pay = (debtor: { id: string; amount: number }, creditor: { id: string; amount: number }, amount: number) => {
+    transfers.push({ payerId: debtor.id, payeeId: creditor.id, amount });
+    debtor.amount -= amount;
+    creditor.amount -= amount;
+  };
+
+  // An exact match settles two balances with one transfer
+  for (const debtor of debtors) {
+    const creditor = creditors.find(({ amount }) => amount === debtor.amount);
+    if (creditor) {
+      pay(debtor, creditor, debtor.amount);
+    }
+  }
+
+  // Pair the largest remaining debts and credits. Each transfer settles the debtor or the creditor, or both.
+  const remainingDebtors = debtors.filter(({ amount }) => amount > 0);
+  const remainingCreditors = creditors.filter(({ amount }) => amount > 0);
+  let i = 0;
+  let j = 0;
+  while (i < remainingDebtors.length && j < remainingCreditors.length) {
+    const debtor = remainingDebtors[i];
+    const creditor = remainingCreditors[j];
+    pay(debtor, creditor, Math.min(debtor.amount, creditor.amount));
+
+    if (debtor.amount === 0) {
+      i++;
+    }
+    if (creditor.amount === 0) {
+      j++;
+    }
+  }
+
+  return transfers;
+}
+
+/** Turns transfers into a balance matrix, where `matrix[payee][payer]` is the amount the payer should pay the payee */
+export function transfersToMatrix(transfers: Transfer[]): BalanceMatrix {
+  const matrix: BalanceMatrix = {};
+
+  for (const { payerId, payeeId, amount } of transfers) {
+    const payeeRow = (matrix[payeeId] ??= {});
+    const payerRow = (matrix[payerId] ??= {});
+    payeeRow[payerId] = (payeeRow[payerId] ?? 0) + amount;
+    payerRow[payeeId] = (payerRow[payeeId] ?? 0) - amount;
+  }
+
+  return matrix;
 }

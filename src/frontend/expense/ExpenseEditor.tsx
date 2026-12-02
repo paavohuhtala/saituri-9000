@@ -3,7 +3,12 @@ import { Form, FormField, FormLabel, InlineForm } from "../common/layout";
 import { InputField, Select } from "../common/inputs";
 import { styled } from "styled-components";
 import type { Member } from "../../common/domain";
-import { type WeightByMemberId, calculateShares, calculateSuggestedPayerId } from "../../common/share";
+import {
+  type WeightByMemberId,
+  calculatePersonalBalances,
+  calculateShares,
+  calculateSuggestedPayerId,
+} from "../../common/share";
 import { ParticipantEditor } from "./ParticipantEditor";
 import { Button, MultiLineButton, SecondaryButtonLink } from "../common/Button";
 import { IconPigMoney, IconThumbUpFilled } from "@tabler/icons-react";
@@ -76,7 +81,7 @@ export function ExpenseEditor({ initialExpense, expenseGroup, members, onSaveExp
       return undefined;
     }
 
-    const id = calculateSuggestedPayerId(expenseGroup.balanceMatrix, participantIds);
+    const id = calculateSuggestedPayerId(calculatePersonalBalances(expenseGroup.balanceMatrix), participantIds);
     return members.find((member) => member.id === id);
   }, [members, expenseGroup, participantWeights]);
 

@@ -1,11 +1,14 @@
 import { styled } from "styled-components";
-import type { ExpenseGroupResponse } from "../../common/api";
+import type { Member } from "../../common/domain";
+import type { BalanceMatrix as BalanceMatrixData } from "../../common/share";
 import React from "react";
 import { MoneyCell, Table } from "../common/Table";
 import { centsToEurPrice } from "../../common/money";
 
 interface Props {
-  expenseGroup: ExpenseGroupResponse;
+  members: Member[];
+  /** `matrix[a][b]` is what `b` pays `a` */
+  matrix: BalanceMatrixData;
   showNegative: boolean;
 }
 
@@ -30,7 +33,7 @@ const BalanceMatrixTable = styled(Table)<{ $memberCount: number }>`
   }
 `;
 
-export function BalanceMatrix({ expenseGroup: { members, balanceMatrix }, showNegative }: Props) {
+export function BalanceMatrix({ members, matrix, showNegative }: Props) {
   return (
     <BalanceMatrixTable $memberCount={members.length}>
       <thead>
@@ -51,7 +54,7 @@ export function BalanceMatrix({ expenseGroup: { members, balanceMatrix }, showNe
             </th>
             {members.map((otherMember) => {
               const isSelf = member.id === otherMember.id;
-              const balance = balanceMatrix[otherMember.id][member.id];
+              const balance = matrix[otherMember.id]?.[member.id] ?? 0;
 
               if (isSelf || Number.isNaN(balance) || (showNegative ? balance === 0 : balance <= 0)) {
                 return <MoneyCell key={otherMember.id}>-</MoneyCell>;

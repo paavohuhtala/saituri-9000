@@ -9,7 +9,7 @@ import {
   NewPayment,
   type Payment,
 } from "./domain.ts";
-import type { BalanceMatrix } from "./share.ts";
+import type { BalanceMatrix, Transfer } from "./share.ts";
 
 export interface ExpenseGroupWithDetails extends ExpenseGroup {
   members: Member[];
@@ -36,6 +36,8 @@ export interface ExpenseGroupWithFullDetails extends ExpenseGroup {
 
 export interface ExpenseGroupResponse extends ExpenseGroupWithFullDetails {
   balanceMatrix: BalanceMatrix;
+  /** Payments that settle all balances with few transfers */
+  settlement: Transfer[];
 }
 
 export type MembersResponse = Member[];
