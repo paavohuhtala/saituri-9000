@@ -1,7 +1,3 @@
 {
-  "recommendations": [
-    "styled-components.vscode-styled-components",
-    "Prisma.prisma",
-    "biomejs.biome"
-  ]
+  "recommendations": ["styled-components.vscode-styled-components", "Prisma.prisma", "oxc.oxc-vscode"]
 }

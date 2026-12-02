@@ -1,7 +1,6 @@
 shellEmulator: true
 
 allowBuilds:
-  '@biomejs/biome': false
   '@prisma/client': false
   '@prisma/engines': true
   '@swc/core': false

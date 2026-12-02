@@ -102,7 +102,6 @@ async function startTestServers() {
   (async () => {
     while (true) {
       if (resetQueue.length > 0) {
-        // biome-ignore lint/style/noNonNullAssertion: guaranteed to succeed by length check
         const [index, callback] = resetQueue.shift()!;
         console.log(`Resetting database ${index}`);
         await recreateDatabase(templateDb, index);

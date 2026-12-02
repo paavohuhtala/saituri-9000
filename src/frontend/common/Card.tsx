@@ -1,6 +1,6 @@
 import React from "react";
 import { styled } from "styled-components";
-import { gray, green } from "../theme";
+import { gray } from "../theme";
 import { StyledLink } from "./StyledLink";
 import { skeletonStyle } from "./skeleton";
 import type { Link } from "react-router-dom";

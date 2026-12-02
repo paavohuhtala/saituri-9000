@@ -1,5 +1,5 @@
 import { keyframes, styled } from "styled-components";
-import { blue, gray } from "../theme";
+import { gray } from "../theme";
 import React from "react";
 
 const bounce = keyframes`

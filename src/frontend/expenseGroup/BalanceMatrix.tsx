@@ -1,7 +1,7 @@
 import { styled } from "styled-components";
 import type { ExpenseGroupResponse } from "../../common/api";
 import React from "react";
-import { MoneyCell, Table, TextCell } from "../common/Table";
+import { MoneyCell, Table } from "../common/Table";
 import { centsToEurPrice } from "../../common/money";
 
 interface Props {

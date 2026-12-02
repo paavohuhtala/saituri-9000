@@ -1,5 +1,5 @@
 import { styled } from "styled-components";
-import { gray, green, red, indigo, blue } from "../theme";
+import { gray, green, red, blue } from "../theme";
 import { Link } from "react-router-dom";
 
 const BaseButton = styled.button`

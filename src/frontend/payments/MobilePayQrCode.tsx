@@ -1,5 +1,5 @@
 import React from "react";
-import { generateMobilePayAppLink, generateMobilePayWebLink } from "../../common/mobilePay";
+import { generateMobilePayWebLink } from "../../common/mobilePay";
 import qr from "qrcode";
 import { styled } from "styled-components";
 

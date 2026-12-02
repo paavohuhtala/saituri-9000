@@ -76,8 +76,6 @@ export async function createContext(): Promise<BackendContext> {
     case "test": {
       console.error("Please use createTestContext for test environment");
       process.exit(1);
-      // Completely useless break because Biome doesn't understand process.exit
-      break;
     }
     default: {
       console.error(`Invalid environment ${maybeEnv}`);

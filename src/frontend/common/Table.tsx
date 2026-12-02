@@ -1,5 +1,5 @@
 import { styled } from "styled-components";
-import { gray, red } from "../theme";
+import { gray } from "../theme";
 import { InputField } from "./inputs";
 import { Button, DangerButton } from "./Button";
 
