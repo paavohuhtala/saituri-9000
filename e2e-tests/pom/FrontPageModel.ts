@@ -1,5 +1,6 @@
 import { type Page, expect } from "@playwright/test";
 import { MemberEditorModel } from "./MemberEditorModel";
+import { ExpenseGroupPageModel } from "./ExpenseGroupPageModel";
 
 export class FrontPageModel {
   private readonly page: Page;
@@ -13,6 +14,10 @@ export class FrontPageModel {
   public readonly nameInput;
   public readonly addButton;
 
+  public readonly expenseGroupsSection;
+  public readonly expenseGroupNameInput;
+  public readonly addExpenseGroupButton;
+
   constructor(page: Page) {
     this.page = page;
 
@@ -24,6 +29,12 @@ export class FrontPageModel {
 
     this.nameInput = this.membersSection.getByRole("textbox", { name: "Nimi" });
     this.addButton = this.membersSection.getByRole("button", { name: "Lisää jäsen" });
+
+    this.expenseGroupsSection = page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name: "Kuluryhmät" }) });
+    this.expenseGroupNameInput = this.expenseGroupsSection.getByRole("textbox", { name: "Kuluryhmän nimi" });
+    this.addExpenseGroupButton = this.expenseGroupsSection.getByRole("button", { name: "Lisää kuluryhmä" });
   }
 
   async goto() {
@@ -35,6 +46,20 @@ export class FrontPageModel {
     await this.nameInput.fill(name);
     await this.addButton.click();
     await expect(this.nameInput).toHaveValue("");
+  }
+
+  async addExpenseGroup(name: string) {
+    await this.expenseGroupNameInput.fill(name);
+    await this.addExpenseGroupButton.click();
+    await expect(this.expenseGroupNameInput).toHaveValue("");
+  }
+
+  async openExpenseGroup(name: string): Promise<ExpenseGroupPageModel> {
+    await this.expenseGroupsSection.getByRole("link", { name }).click();
+
+    const expenseGroupPage = new ExpenseGroupPageModel(this.page);
+    await expect(expenseGroupPage.expensesHeading).toBeVisible();
+    return expenseGroupPage;
   }
 
   async openMemberEditor(name: string): Promise<MemberEditorModel> {

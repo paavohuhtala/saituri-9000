@@ -7,7 +7,7 @@ import { type WeightByMemberId, calculateShares, calculateSuggestedPayerId } fro
 import { ParticipantEditor } from "./ParticipantEditor";
 import { Button, MultiLineButton, SecondaryButtonLink } from "../common/Button";
 import { IconPigMoney, IconThumbUpFilled } from "@tabler/icons-react";
-import { centsToFloatEur, floatEurToInputValue } from "../../common/money";
+import { centsToFloatEur, floatEurToInputValue, parseDecimalInput } from "../../common/money";
 import type { CreateExpenseRequest, ExpenseGroupResponse, ExpenseWithDetails } from "../../common/api";
 import { green } from "../theme";
 import { createNextState } from "@reduxjs/toolkit";
@@ -42,14 +42,21 @@ interface Props {
 
 export function ExpenseEditor({ initialExpense, expenseGroup, members, onSaveExpense, hidden }: Props) {
   const [name, setName] = React.useState(initialExpense?.name ?? "");
-  const [amount, setAmount] = React.useState<number | null>(() => centsToFloatEur(initialExpense?.amount));
-  const [pendingAmount, setPendingAmount] = React.useState<string | null>(() => floatEurToInputValue(amount));
+  // The amount is parsed from the text on every change, so submitting with Enter uses what was typed
+  const [amountInput, setAmountInput] = React.useState(() =>
+    floatEurToInputValue(centsToFloatEur(initialExpense?.amount)),
+  );
+  const amount = React.useMemo(() => parseDecimalInput(amountInput), [amountInput]);
   const [payerId, setPayerId] = React.useState<string | null>(initialExpense?.payerId ?? null);
 
   const [participantWeights, setParticipantWeights] = React.useState<WeightByMemberId>(() => {
     if (initialExpense) {
+      // Only members of the group can participate. A participant who has left the group isn't shown in the editor,
+      // so keeping them would save a weight the user can't see.
       return initialExpense.participants.reduce((acc, participant) => {
-        acc[participant.memberId] = participant.weight;
+        if (members.some((member) => member.id === participant.memberId)) {
+          acc[participant.memberId] = participant.weight;
+        }
         return acc;
       }, {} as WeightByMemberId);
     }
@@ -98,7 +105,7 @@ export function ExpenseEditor({ initialExpense, expenseGroup, members, onSaveExp
 
   const isFormValid = React.useMemo(() => {
     return (
-      name.length > 0 &&
+      name.trim().length > 0 &&
       amount !== null &&
       amount > 0 &&
       members.some((member) => member.id === payerId) &&
@@ -130,42 +137,36 @@ export function ExpenseEditor({ initialExpense, expenseGroup, members, onSaveExp
   return (
     <Form onSubmit={onSubmit} hidden={hidden}>
       <FormField>
-        <FormLabel>Kuvaus</FormLabel>
-        <NameField
-          placeholder="esim. Olutta ja makkaraa"
-          value={name}
-          onChange={onChangeName}
-          maxLength={80}
-          width={120}
-        />
+        <FormLabel>
+          Kuvaus
+          <NameField
+            placeholder="esim. Olutta ja makkaraa"
+            value={name}
+            onChange={onChangeName}
+            maxLength={80}
+            width={120}
+          />
+        </FormLabel>
       </FormField>
       <FormField>
-        <FormLabel>Summa €</FormLabel>
-        <InputField
-          placeholder="esim. 6,66"
-          inputMode="decimal"
-          onChange={(event) => {
-            setPendingAmount(event.target.value);
-          }}
-          onBlur={() => {
-            if (pendingAmount !== null) {
-              const isValidFloat = /^\d*([,.]\d*)?$/.test(pendingAmount);
-              const amount = Number.parseFloat(pendingAmount.replace(",", "."));
-
-              if (!isValidFloat || Number.isNaN(amount)) {
-                setPendingAmount("");
-                setAmount(null);
-              } else {
-                setAmount(amount);
-                setPendingAmount(floatEurToInputValue(amount) ?? "");
-              }
-            }
-          }}
-          value={pendingAmount ?? amount ?? ""}
-        />
+        <FormLabel>
+          Summa €
+          <InputField
+            placeholder="esim. 6,66"
+            inputMode="decimal"
+            onChange={(event) => {
+              setAmountInput(event.target.value);
+            }}
+            onBlur={() => {
+              // Normalize the formatting, or clear the field if it isn't a number
+              setAmountInput(floatEurToInputValue(amount));
+            }}
+            value={amountInput}
+          />
+        </FormLabel>
       </FormField>
       <FormField>
-        <FormLabel>Osallistujat</FormLabel>
+        <FormLabel as="span">Osallistujat</FormLabel>
         {members.length > 0 && (
           <Participants>
             {members.map((member) => {
@@ -205,9 +206,10 @@ export function ExpenseEditor({ initialExpense, expenseGroup, members, onSaveExp
         )}
       </FormField>
       <FormField>
-        <FormLabel>Maksaja</FormLabel>
+        <FormLabel htmlFor="expense-payer">Maksaja</FormLabel>
         <InlineForm>
           <Select
+            id="expense-payer"
             value={payerId ?? ""}
             onChange={(event) => {
               setPayerId(event.target.value);

@@ -9,19 +9,23 @@ import type { CreateExpenseRequest } from "../../common/api";
 import { SuccessAnimation } from "../common/Success";
 import { LoadingIndicator } from "../common/LoadingIndicator";
 import { delayMs } from "../delay";
+import { skipToken } from "@reduxjs/toolkit/query";
+import { MutationError } from "../common/MutationError";
 
 export function EditExpenseForm() {
   const navigate = useNavigate();
   const { expenseGroupId, expenseId } = useParams();
 
+  // Use currentData to ensure we get the latest data from the server
+  const { currentData: expenseGroup } = useGetExpenseGroupQuery(expenseGroupId ?? skipToken, {
+    refetchOnMountOrArgChange: true,
+  });
+  const members = expenseGroup?.members ?? [];
+  const [updateExpense, updateExpenseStatus] = useUpdateExpenseMutation();
+
   if (!expenseGroupId || !expenseId) {
     return <Navigate to="/" replace />;
   }
-
-  // Use currentData to ensure we get the latest data from the server
-  const { currentData: expenseGroup } = useGetExpenseGroupQuery(expenseGroupId, { refetchOnMountOrArgChange: true });
-  const members = expenseGroup?.members ?? [];
-  const [updateExpense, updateExpenseStatus] = useUpdateExpenseMutation();
 
   if (!expenseGroup) {
     return (
@@ -51,11 +55,15 @@ export function EditExpenseForm() {
       return;
     }
 
-    await updateExpense({
+    const result = await updateExpense({
       ...expense,
       expenseGroupId: expenseGroupId,
       expenseId: expenseId,
     });
+
+    if (result.error) {
+      return;
+    }
 
     setTimeout(() => {
       navigate(`/expense-group/${expenseGroupId}`);
@@ -66,6 +74,7 @@ export function EditExpenseForm() {
     <ViewContainer>
       <Breadcrumbs expenseGroup={expenseGroup} expense={expense} />
       {updateExpenseStatus.isLoading && <LoadingIndicator />}
+      <MutationError error={updateExpenseStatus.error} />
       <ExpenseEditor
         hidden={updateExpenseStatus.isLoading}
         initialExpense={expense}

@@ -7,17 +7,17 @@ import { Breadcrumbs } from "../common/Breadcrumbs";
 import { useGetExpenseGroupQuery } from "../redux/saituriApi";
 import { LoadingIndicator } from "../common/LoadingIndicator";
 import { delayMs } from "../delay";
+import { skipToken } from "@reduxjs/toolkit/query";
 
 export function EditExpenseGroupMember() {
   const navigate = useNavigate();
   const { memberId, expenseGroupId } = useParams();
+  const { currentData: members } = useGetAllMembersQuery();
+  const { data: expenseGroup } = useGetExpenseGroupQuery(expenseGroupId ?? skipToken);
 
   if (!memberId || !expenseGroupId) {
     return <Navigate to="/" replace />;
   }
-
-  const { currentData: members } = useGetAllMembersQuery();
-  const { data: expenseGroup } = useGetExpenseGroupQuery(expenseGroupId);
 
   if (!members || !expenseGroup) {
     return (

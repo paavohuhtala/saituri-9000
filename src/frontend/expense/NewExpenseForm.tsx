@@ -8,18 +8,19 @@ import type { CreateExpenseRequest } from "../../common/api";
 import { SuccessAnimation } from "../common/Success";
 import { LoadingIndicator } from "../common/LoadingIndicator";
 import { delayMs } from "../delay";
+import { skipToken } from "@reduxjs/toolkit/query";
+import { MutationError } from "../common/MutationError";
 
 export function NewExpenseForm() {
   const navigate = useNavigate();
   const { expenseGroupId } = useParams();
+  const { data: expenseGroup } = useGetExpenseGroupQuery(expenseGroupId ?? skipToken);
+  const members = expenseGroup?.members ?? [];
+  const [createExpense, createExpenseStatus] = useCreateExpenseMutation();
 
   if (!expenseGroupId) {
     return <Navigate to="/" replace />;
   }
-
-  const { data: expenseGroup } = useGetExpenseGroupQuery(expenseGroupId);
-  const members = expenseGroup?.members ?? [];
-  const [createExpense, createExpenseStatus] = useCreateExpenseMutation();
 
   if (!expenseGroup) {
     return (
@@ -38,10 +39,14 @@ export function NewExpenseForm() {
       return;
     }
 
-    await createExpense({
+    const result = await createExpense({
       ...expense,
       expenseGroupId: expenseGroupId,
     });
+
+    if (result.error) {
+      return;
+    }
 
     setTimeout(() => {
       navigate(`/expense-group/${expenseGroupId}`);
@@ -52,6 +57,7 @@ export function NewExpenseForm() {
     <ViewContainer>
       <Breadcrumbs expenseGroup={expenseGroup} />
       {createExpenseStatus.isLoading && <ViewTitle>Luodaan kulua...</ViewTitle>}
+      <MutationError error={createExpenseStatus.error} />
       <ExpenseEditor
         hidden={createExpenseStatus.isLoading}
         expenseGroup={expenseGroup}

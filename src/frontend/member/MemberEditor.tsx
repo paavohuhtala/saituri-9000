@@ -6,6 +6,7 @@ import { styled } from "styled-components";
 import { useUpdateMemberMutation } from "../redux/saituriApi";
 import { Button } from "../common/Button";
 import { LoadingIndicator } from "../common/LoadingIndicator";
+import { MutationError } from "../common/MutationError";
 
 const FieldInfo = styled.p`
   line-height: 1.5;
@@ -28,7 +29,7 @@ export function MemberEditor({ initialMember, onSaved }: Props) {
 
   const [updateMember, updateMemberStatus] = useUpdateMemberMutation();
 
-  const isFormValid = name.length > 0;
+  const isFormValid = name.trim().length > 0;
 
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -37,23 +38,17 @@ export function MemberEditor({ initialMember, onSaved }: Props) {
       return;
     }
 
-    await updateMember({
+    const result = await updateMember({
       id: initialMember.id,
       name,
       phone,
       email,
     });
 
-    onSaved();
+    if (!result.error) {
+      onSaved();
+    }
   };
-
-  if (updateMemberStatus.isLoading) {
-    return (
-      <ViewContainer>
-        <LoadingIndicator />
-      </ViewContainer>
-    );
-  }
 
   if (updateMemberStatus.isSuccess) {
     return (
@@ -64,45 +59,50 @@ export function MemberEditor({ initialMember, onSaved }: Props) {
   }
 
   return (
-    <Form hidden={updateMemberStatus.isLoading} onSubmit={onSubmit} data-testid="member-editor">
-      <FormField>
-        <FormLabel>
-          Nimi
-          <NameField
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="esim. Jorma"
-            maxLength={48}
-          />
-        </FormLabel>
-      </FormField>
+    <>
+      {updateMemberStatus.isLoading && <LoadingIndicator />}
+      <MutationError error={updateMemberStatus.error} />
+      {/* Hidden rather than unmounted while saving, so that the input survives a failed save */}
+      <Form hidden={updateMemberStatus.isLoading} onSubmit={onSubmit} data-testid="member-editor">
+        <FormField>
+          <FormLabel>
+            Nimi
+            <NameField
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="esim. Jorma"
+              maxLength={48}
+            />
+          </FormLabel>
+        </FormField>
 
-      <FormField>
-        <FormLabel>
-          Puhelinnumero
-          <InputField
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-            placeholder="esim. +358 123456789"
-          />
-        </FormLabel>
-        <FieldInfo>Syötä puhelinnumero kansainvälisessä muodossa.</FieldInfo>
-      </FormField>
+        <FormField>
+          <FormLabel>
+            Puhelinnumero
+            <InputField
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              placeholder="esim. +358 123456789"
+            />
+          </FormLabel>
+          <FieldInfo>Syötä puhelinnumero kansainvälisessä muodossa.</FieldInfo>
+        </FormField>
 
-      <FormField>
-        <FormLabel>
-          Sähköposti
-          <InputField
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="esim. foo@example.com"
-          />
-        </FormLabel>
-      </FormField>
+        <FormField>
+          <FormLabel>
+            Sähköposti
+            <InputField
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="esim. foo@example.com"
+            />
+          </FormLabel>
+        </FormField>
 
-      <Button type="submit" disabled={!isFormValid}>
-        Tallenna
-      </Button>
-    </Form>
+        <Button type="submit" disabled={!isFormValid}>
+          Tallenna
+        </Button>
+      </Form>
+    </>
   );
 }

@@ -8,6 +8,7 @@ import { InlineForm, ViewContainer, ViewTitle } from "../common/layout";
 import { times } from "lodash";
 import { ErrorView } from "../common/ErrorView";
 import { IconPlus } from "@tabler/icons-react";
+import { MutationError } from "../common/MutationError";
 
 const ExpenseList = styled.div`
   display: grid;
@@ -27,8 +28,10 @@ export function ExpenseGroups() {
   };
 
   const onCreateNewExpenseGroup = () => {
-    createExpenseGroup({ name: newExpenseGroupName }).then(() => {
-      setNewExpenseGroupName("");
+    createExpenseGroup({ name: newExpenseGroupName }).then((result) => {
+      if (!result.error) {
+        setNewExpenseGroupName("");
+      }
     });
   };
 
@@ -61,7 +64,7 @@ export function ExpenseGroups() {
             key={expenseGroup.id}
             title={expenseGroup.name}
             as="li"
-            link={<CardLinkArea to={`/expense-group/${expenseGroup.id}`} />}
+            link={<CardLinkArea to={`/expense-group/${expenseGroup.id}`} aria-label={expenseGroup.name} />}
           >
             <span>{expenseGroup.members.length} jäsentä</span>
             <span>{expenseGroup.expenseCount} kulua</span>
@@ -71,15 +74,21 @@ export function ExpenseGroups() {
       </ExpenseList>
 
       <InlineForm>
-        <InputField placeholder="Nimi" onChange={onChangeExpenseGroupName} value={newExpenseGroupName} />
+        <InputField
+          placeholder="Nimi"
+          aria-label="Kuluryhmän nimi"
+          onChange={onChangeExpenseGroupName}
+          value={newExpenseGroupName}
+        />
         <Button
-          disabled={newExpenseGroupName.length < 1 || newExpenseGroupStatus.isLoading}
+          disabled={newExpenseGroupName.trim().length < 1 || newExpenseGroupStatus.isLoading}
           onClick={onCreateNewExpenseGroup}
         >
           <IconPlus size={16} />
           Lisää kuluryhmä
         </Button>
       </InlineForm>
+      <MutationError error={newExpenseGroupStatus.error} action="Kuluryhmän lisääminen" />
     </ViewContainer>
   );
 }

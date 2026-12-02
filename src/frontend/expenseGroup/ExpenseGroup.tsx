@@ -14,15 +14,12 @@ import { BalanceMatrix } from "./BalanceMatrix";
 import { Expenses } from "./Expenses";
 import { Payments } from "./Payments";
 import { LoadingIndicator } from "../common/LoadingIndicator";
+import { MutationError } from "../common/MutationError";
+import { skipToken } from "@reduxjs/toolkit/query";
 
 export function ExpenseGroup() {
   const { expenseGroupId } = useParams();
-
-  if (!expenseGroupId) {
-    return <Navigate to="/" replace />;
-  }
-
-  const { isLoading, data, error, refetch } = useGetExpenseGroupQuery(expenseGroupId);
+  const { isLoading, data, error, refetch } = useGetExpenseGroupQuery(expenseGroupId ?? skipToken);
   const { isLoading: isLoadingAllMembers, data: allMembers } = useGetAllMembersQuery();
   const [addMember, newMemberStatus] = useAddExpenseGroupMemberMutation();
 
@@ -46,14 +43,20 @@ export function ExpenseGroup() {
   };
 
   const onAddMember = () => {
-    if (!selectedMember) {
+    if (!selectedMember || !expenseGroupId) {
       return;
     }
 
-    addMember({ expenseGroupId: expenseGroupId, memberId: selectedMember }).then(() => {
-      setSelectedMember("");
+    addMember({ expenseGroupId: expenseGroupId, memberId: selectedMember }).then((result) => {
+      if (!result.error) {
+        setSelectedMember("");
+      }
     });
   };
+
+  if (!expenseGroupId) {
+    return <Navigate to="/" replace />;
+  }
 
   if (isLoading || isLoadingAllMembers) {
     return (
@@ -81,7 +84,7 @@ export function ExpenseGroup() {
         </p>
       ) : (
         <InlineForm>
-          <Select value={selectedMember} onChange={onChangeSelectedMember}>
+          <Select value={selectedMember} onChange={onChangeSelectedMember} aria-label="Lisättävä jäsen">
             <option value="" disabled>
               Valitse jäsen
             </option>
@@ -97,6 +100,7 @@ export function ExpenseGroup() {
           </Button>
         </InlineForm>
       )}
+      <MutationError error={newMemberStatus.error} action="Jäsenen lisääminen" />
 
       <ViewSubtitle>Kulut</ViewSubtitle>
       <ButtonLink to={`/expense-group/${expenseGroupId}/expenses/new`}>

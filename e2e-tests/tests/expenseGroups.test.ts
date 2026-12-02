@@ -1,0 +1,121 @@
+import { expect } from "@playwright/test";
+import { sTest } from "../sTest";
+import type { FrontPageModel } from "../pom/FrontPageModel";
+
+/** Creates two members and a group with both of them, and opens the group */
+async function createGroupWithMembers(frontPage: FrontPageModel) {
+  await frontPage.goto();
+  await frontPage.addMember("Aino");
+  await frontPage.addMember("Bertta");
+  await frontPage.addExpenseGroup("Mökkireissu");
+
+  const groupPage = await frontPage.openExpenseGroup("Mökkireissu");
+  await groupPage.addMember("Aino");
+  await groupPage.addMember("Bertta");
+  return groupPage;
+}
+
+sTest("can split an expense, edit it and settle the debt", async ({ frontPage }) => {
+  const groupPage = await createGroupWithMembers(frontPage);
+  await expect(groupPage.memberBalance("Aino")).toHaveText("0,00 €");
+  await expect(groupPage.memberBalance("Bertta")).toHaveText("0,00 €");
+
+  // Both members participate by default
+  let editor = await groupPage.openNewExpense();
+  await editor.nameInput.fill("Ruokaostokset");
+  await editor.amountInput.fill("10");
+  await editor.selectPayer("Aino");
+  await editor.save();
+
+  await expect(groupPage.expenseRow("Ruokaostokset")).toContainText("10,00 €");
+  await expect(groupPage.memberBalance("Aino")).toHaveText("5,00 €");
+  await expect(groupPage.memberBalance("Bertta")).toHaveText("− 5,00 €");
+  await expect(groupPage.debtsOf("Bertta")).toContainText("5,00 €");
+
+  // Bertta's weight doubles and the amount triples. The form is submitted with Enter, without leaving the amount
+  // field first, so the typed amount must be used even though the field never lost focus.
+  editor = await groupPage.openExpense("Ruokaostokset");
+  await expect(editor.amountInput).toHaveValue("10,00");
+  await editor.weightInput("Bertta").fill("2");
+  await editor.amountInput.fill("30");
+  await editor.amountInput.press("Enter");
+  await expect(groupPage.expensesHeading).toBeVisible();
+
+  await expect(groupPage.expenseRow("Ruokaostokset")).toContainText("30,00 €");
+  await expect(groupPage.memberBalance("Aino")).toHaveText("20,00 €");
+  await expect(groupPage.memberBalance("Bertta")).toHaveText("− 20,00 €");
+
+  const payments = await groupPage.openPayments();
+  await payments.selectPayer("Bertta");
+  await expect(payments.markAsPaidButtons).toHaveCount(1);
+  await payments.markAsPaidButtons.click();
+  await expect(payments.noDebtsMessage).toBeVisible();
+
+  await frontPage.goto();
+  await frontPage.openExpenseGroup("Mökkireissu");
+  await expect(groupPage.memberBalance("Aino")).toHaveText("0,00 €");
+  await expect(groupPage.memberBalance("Bertta")).toHaveText("0,00 €");
+  await expect(groupPage.paymentsTable.locator("tr", { hasText: "Bertta" })).toContainText("20,00 €");
+});
+
+sTest("splits an odd amount without leaving a cent unpaid", async ({ frontPage }) => {
+  const groupPage = await createGroupWithMembers(frontPage);
+
+  const editor = await groupPage.openNewExpense();
+  await editor.nameInput.fill("Olut");
+  await editor.amountInput.fill("10,01");
+  await editor.selectPayer("Aino");
+  await editor.save();
+
+  // Who pays the extra cent depends on the member ids, so only check that the debt adds up on both sides
+  await expect(groupPage.memberBalance("Aino")).toHaveText(/^5,0[01] €$/);
+  const ainoBalance = await groupPage.memberBalance("Aino").textContent();
+  await expect(groupPage.memberBalance("Bertta")).toHaveText(`− ${ainoBalance}`);
+
+  const payments = await groupPage.openPayments();
+  await payments.selectPayer("Bertta");
+  await payments.markAsPaidButtons.click();
+  await expect(payments.noDebtsMessage).toBeVisible();
+
+  await frontPage.goto();
+  await frontPage.openExpenseGroup("Mökkireissu");
+  await expect(groupPage.memberBalance("Aino")).toHaveText("0,00 €");
+  await expect(groupPage.memberBalance("Bertta")).toHaveText("0,00 €");
+});
+
+sTest("shows an error and keeps the input when saving an expense fails", async ({ page, frontPage }) => {
+  const groupPage = await createGroupWithMembers(frontPage);
+  const editor = await groupPage.openNewExpense();
+  await editor.nameInput.fill("Polttopuut");
+  await editor.amountInput.fill("25");
+  await editor.selectPayer("Bertta");
+
+  const expensesUrl = "**/api/expense-groups/*/expenses";
+  await page.route(expensesUrl, (route) => route.fulfill({ status: 500, body: "Internal Server Error" }));
+  await editor.saveButton.click();
+
+  await expect(editor.error).toHaveText(/Tallennus epäonnistui \(virhe 500\)/);
+  await expect(editor.nameInput).toHaveValue("Polttopuut");
+  await expect(editor.amountInput).toHaveValue("25,00");
+
+  await page.unroute(expensesUrl);
+  await editor.save();
+  await expect(groupPage.expenseRow("Polttopuut")).toContainText("25,00 €");
+});
+
+sTest("a participant can be given a fractional weight", async ({ frontPage }) => {
+  const groupPage = await createGroupWithMembers(frontPage);
+  const editor = await groupPage.openNewExpense();
+  await editor.nameInput.fill("Sauna");
+  await editor.amountInput.fill("15");
+  await editor.selectPayer("Aino");
+
+  // Typing "0,5" passes through "0", which must not remove the participant midway
+  await editor.weightInput("Bertta").fill("");
+  await editor.weightInput("Bertta").pressSequentially("0,5", { delay: 20 });
+  await expect(editor.weightInput("Bertta")).toHaveValue("0,5");
+  await editor.save();
+
+  // Aino pays 10 € and Bertta 5 €
+  await expect(groupPage.memberBalance("Bertta")).toHaveText("− 5,00 €");
+});

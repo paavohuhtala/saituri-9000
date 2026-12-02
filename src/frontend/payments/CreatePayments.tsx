@@ -14,6 +14,8 @@ import { Button, SecondaryButton } from "../common/Button";
 import type { Member } from "../../common/domain";
 import { generateMobilePayAppLink } from "../../common/mobilePay";
 import { Breadcrumbs } from "../common/Breadcrumbs";
+import { MutationError } from "../common/MutationError";
+import { skipToken } from "@reduxjs/toolkit/query";
 
 const CardList = styled.div`
   display: flex;
@@ -64,9 +66,8 @@ function CreatePaymentCard({ payee, amount, payerId, expenseGroupId, onPaymentCr
       amount,
     });
 
-    if ("data" in response && response.data) {
-      const paymentId = response.data.id;
-      onPaymentCreated({ id: paymentId });
+    if (response.data) {
+      onPaymentCreated({ id: response.data.id });
     }
   };
 
@@ -112,6 +113,7 @@ function CreatePaymentCard({ payee, amount, payerId, expenseGroupId, onPaymentCr
             <IconCheck />
             Merkitse maksetuksi
           </Button>
+          <MutationError error={createPaymentStatus.error} action="Maksun kirjaaminen" />
         </CardContent>
       )}
     </Card>
@@ -137,12 +139,14 @@ function CreatedPaymentEntry({ payee, amount, paymentId, expenseGroupId, onUndoF
   const [deletePayment, deletePaymentStatus] = useDeletePaymentMutation();
 
   const onUndo = async () => {
-    await deletePayment({
+    const result = await deletePayment({
       expenseGroupId,
       paymentId,
     });
 
-    onUndoFinished();
+    if (!result.error) {
+      onUndoFinished();
+    }
   };
 
   if (deletePaymentStatus.isLoading) {
@@ -153,6 +157,7 @@ function CreatedPaymentEntry({ payee, amount, paymentId, expenseGroupId, onUndoF
     <CreatedPaymentContainer>
       {centsToEurPrice(amount)} maksettu jäsenelle {payee.name}
       <Button onClick={onUndo}>Peruuta</Button>
+      <MutationError error={deletePaymentStatus.error} action="Maksun peruminen" />
     </CreatedPaymentContainer>
   );
 }
@@ -169,11 +174,7 @@ export function CreatePayments() {
     }[]
   >([]);
 
-  if (!expenseGroupId) {
-    return <Navigate to="/" replace />;
-  }
-
-  const { data } = useGetExpenseGroupQuery(expenseGroupId);
+  const { data } = useGetExpenseGroupQuery(expenseGroupId ?? skipToken);
 
   const pendingPayments = React.useMemo(() => {
     if (!data) {
@@ -204,6 +205,10 @@ export function CreatePayments() {
     });
   }, [data, payerId]);
 
+  if (!expenseGroupId) {
+    return <Navigate to="/" replace />;
+  }
+
   if (!data) {
     return (
       <ViewContainer>
@@ -222,8 +227,8 @@ export function CreatePayments() {
     <ViewContainer>
       <Breadcrumbs expenseGroup={data} />
       <FormField>
-        <FormLabel>Maksaja</FormLabel>
-        <Select value={payerId} onChange={onChangePayer}>
+        <FormLabel htmlFor="payment-payer">Maksaja</FormLabel>
+        <Select id="payment-payer" value={payerId} onChange={onChangePayer}>
           <option value="" disabled>
             Valitse maksaja
           </option>

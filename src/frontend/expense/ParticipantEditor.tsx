@@ -5,6 +5,7 @@ import { gray } from "../theme";
 import { IconCheck, IconX } from "@tabler/icons-react";
 import { FormConstant, FormField, FormLabel } from "../common/layout";
 import { InputField } from "../common/inputs";
+import { parseDecimalInput } from "../../common/money";
 
 const ParticipantCard = styled.li`
   display: flex;
@@ -89,29 +90,34 @@ export function ParticipantEditor({ member, isParticipant, setIsParticipant, ini
       {isParticipant && (
         <CardContent>
           <FormField>
-            <FormLabel>Kerroin</FormLabel>
-            <InputField
-              value={pendingWeight}
-              onChange={(event) => {
-                setPendingWeight(event.target.value.trim());
-              }}
-              onBlur={() => {
-                if (pendingWeight !== undefined) {
-                  const isValidFloat = /^\d*([,.]\d*)?$/.test(pendingWeight);
-                  const weight = Number.parseFloat(pendingWeight.replace(",", "."));
+            <FormLabel>
+              Kerroin
+              <InputField
+                value={pendingWeight}
+                onChange={(event) => {
+                  setPendingWeight(event.target.value);
 
-                  // We use both regex and parsing to check, because parseFloat allows trailing garbage
-                  if (!isValidFloat || Number.isNaN(weight)) {
+                  // Apply valid weights right away, so that submitting with Enter uses what was typed. Zero waits for
+                  // blur, because it removes the participant and would hide this field while typing e.g. "0,5".
+                  const weight = parseDecimalInput(event.target.value);
+                  if (weight !== null && weight > 0) {
+                    setWeight(weight);
+                  }
+                }}
+                onBlur={() => {
+                  const weight = parseDecimalInput(pendingWeight);
+
+                  if (weight === null) {
                     setPendingWeight("1,0");
                     setWeight(1);
                   } else {
                     setWeight(weight);
                   }
-                }
-              }}
-              placeholder="esim. 1,5"
-              inputMode="numeric"
-            />
+                }}
+                placeholder="esim. 1,5"
+                inputMode="decimal"
+              />
+            </FormLabel>
           </FormField>
           {share !== undefined && (
             <FormField>
