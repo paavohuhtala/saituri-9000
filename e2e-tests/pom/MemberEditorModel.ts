@@ -2,13 +2,21 @@ import type { Page } from "@playwright/test";
 import { BreadcrumbsModel } from "./BreadcrumbsModel";
 
 export class MemberEditorModel {
-  constructor(private page: Page) {}
+  public readonly breadcrumbs;
 
-  public readonly breadcrumbs = new BreadcrumbsModel(this.page);
+  public readonly locator;
+  public readonly nameInput;
+  public readonly phoneNumberInput;
+  public readonly emailInput;
+  public readonly saveButton;
 
-  public readonly locator = this.page.getByTestId("member-editor");
-  public readonly nameInput = this.locator.getByRole("textbox", { name: "Nimi" });
-  public readonly phoneNumberInput = this.locator.getByRole("textbox", { name: "Puhelinnumero" });
-  public readonly emailInput = this.locator.getByRole("textbox", { name: "Sähköposti" });
-  public readonly saveButton = this.locator.getByRole("button", { name: "Tallenna" });
+  constructor(page: Page) {
+    this.breadcrumbs = new BreadcrumbsModel(page);
+
+    this.locator = page.getByTestId("member-editor");
+    this.nameInput = this.locator.getByRole("textbox", { name: "Nimi" });
+    this.phoneNumberInput = this.locator.getByRole("textbox", { name: "Puhelinnumero" });
+    this.emailInput = this.locator.getByRole("textbox", { name: "Sähköposti" });
+    this.saveButton = this.locator.getByRole("button", { name: "Tallenna" });
+  }
 }

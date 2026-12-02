@@ -3,13 +3,13 @@
 set -e
 
 # Start Docker
-yarn db:test:start
+pnpm db:test:start
 
-# Run Parcel
-yarn frontend:test:build
+# Build frontend
+pnpm frontend:test:build
 
 # Run Playwright
-yarn playwright test
+pnpm playwright test
 
 # Shutdown Docker
-yarn db:test:stop
+pnpm db:test:stop

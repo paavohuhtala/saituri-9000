@@ -1,6 +1,5 @@
 # Setup Postgres
 
-version: '3.8'
 services:
   test_db:
     image: postgres:15-alpine

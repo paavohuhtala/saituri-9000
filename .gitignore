@@ -1,13 +1,10 @@
 node_modules
-yarn-error.log
-.yarn/cache
 .env
 .swc
 .parcel-cache
 dist
 dist-dev
 dist-test
-install-state.gz
 build
 /test-results/
 /playwright-report/

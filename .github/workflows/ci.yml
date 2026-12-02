@@ -12,23 +12,27 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
       - name: Install Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "18.x"
-          cache: "yarn"
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
       - name: Install dependencies
-        run: yarn
+        run: pnpm install --frozen-lockfile
+      - name: Generate database client
+        run: pnpm db:generate-client
       - name: Lint
-        run: yarn lint:check
+        run: pnpm lint:check
       - name: Run TypeScript compiler
-        run: yarn tsc:check
+        run: pnpm tsc:check
       - name: Install browsers for Playwright
-        run: yarn playwright install chromium --with-deps
+        run: pnpm playwright install chromium --with-deps
       - name: Run tests
-        run: yarn test:e2e:ci
-      - uses: actions/upload-artifact@v4
+        run: pnpm test:e2e:ci
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-results
@@ -37,7 +41,7 @@ jobs:
   docker_smoke_test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Copy default env file
         run: cp .env.sample .env
       - name: Build and start Docker Compose environment

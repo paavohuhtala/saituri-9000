@@ -2,17 +2,22 @@
   "name": "saituri-9000",
   "version": "1.0.0",
   "license": "MIT",
-  "packageManager": "yarn@3.5.1",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=26"
+  },
   "type": "module",
   "devDependencies": {
     "@biomejs/biome": "^1.9.2",
-    "@playwright/test": "^1.47.2",
+    "@playwright/test": "^1.65.2",
     "@prisma/client": "5.20.0",
     "@reduxjs/toolkit": "^2.2.7",
-    "@swc-node/register": "^1.10.9",
-    "@swc/core": "^1.7.26",
+    "@swc-node/register": "^1.12.1",
+    "@swc/core": "^1.16.22",
     "@tabler/icons-react": "^3.19.0",
+    "@types/body-parser": "^1.19.2",
     "@types/cookie-parser": "^1.4.7",
+    "@types/express": "^4.17.17",
     "@types/lodash": "^4.17.9",
     "@types/luxon": "^3.4.2",
     "@types/node": "^22.7.4",
@@ -54,7 +59,7 @@
     "frontend:build": "NODE_ENV=production vite build --base=/assets src/frontend",
     "frontend:test:watch": "SAITURI_ENV=test vite build --watch --base=/assets src/frontend",
     "frontend:test:build": "SAITURI_ENV=test vite build --base=/assets src/frontend",
-    "build": "yarn backend:build && yarn frontend:build",
+    "build": "pnpm backend:build && pnpm frontend:build",
     "clean": "rm -rf build dist",
     "infra:dev:up": "docker compose -f db-compose.yaml up -d",
     "infra:dev:down": "docker compose -f db-compose.yaml down",
@@ -70,7 +75,7 @@
     "test:e2e:ci": "e2e-tests/test-ci.sh",
     "db:test:start": "docker compose -f test-db-compose.yaml up -d --wait",
     "db:test:stop": "docker compose -f test-db-compose.yaml down",
-    "dev:start": "yarn infra:dev:up; tmux new-session -d -s saituri-9000 'yarn backend:dev:start' \\; split-window -h 'yarn frontend:dev:start' \\; setw -g mouse on \\; attach"
+    "dev:start": "pnpm infra:dev:up; tmux new-session -d -s saituri-9000 'pnpm backend:dev:start' \\; split-window -h 'pnpm frontend:dev:start' \\; setw -g mouse on \\; attach"
   },
   "prisma": {
     "schema": "db/schema.prisma"

@@ -37,7 +37,8 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   webServer: {
-    command: `TEST_INSTANCES=${WORKERS} yarn backend:test:start`,
+    command: "pnpm backend:test:start",
+    env: { TEST_INSTANCES: String(WORKERS) },
     url: `http://localhost:${TEST_SERVER_HEALTH_CHECK_PORT}/`,
     reuseExistingServer: !process.env.CI,
     stdout: "pipe",

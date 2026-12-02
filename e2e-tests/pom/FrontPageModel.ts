@@ -2,16 +2,29 @@ import { type Page, expect } from "@playwright/test";
 import { MemberEditorModel } from "./MemberEditorModel";
 
 export class FrontPageModel {
-  constructor(private readonly page: Page) {}
+  private readonly page: Page;
 
-  public readonly header = this.page.getByRole("link", { name: "Saituri 9000" });
+  public readonly header;
 
-  public readonly membersSection = this.page.locator("section").filter({ hasText: "Kaikki jäsenet" });
-  public readonly membersTable = this.membersSection.locator("table");
-  public readonly memberNames = this.membersTable.locator("td:nth-child(1)");
+  public readonly membersSection;
+  public readonly membersTable;
+  public readonly memberNames;
 
-  public readonly nameInput = this.membersSection.getByRole("textbox", { name: "Nimi" });
-  public readonly addButton = this.membersSection.getByRole("button", { name: "Lisää jäsen" });
+  public readonly nameInput;
+  public readonly addButton;
+
+  constructor(page: Page) {
+    this.page = page;
+
+    this.header = page.getByRole("link", { name: "Saituri 9000" });
+
+    this.membersSection = page.locator("section").filter({ hasText: "Kaikki jäsenet" });
+    this.membersTable = this.membersSection.locator("table");
+    this.memberNames = this.membersTable.locator("td:nth-child(1)");
+
+    this.nameInput = this.membersSection.getByRole("textbox", { name: "Nimi" });
+    this.addButton = this.membersSection.getByRole("button", { name: "Lisää jäsen" });
+  }
 
   async goto() {
     await this.page.goto("/");

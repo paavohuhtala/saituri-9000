@@ -32,7 +32,7 @@ async function prepareTestDatabase(): Promise<PrismaClient> {
   const now = new Date();
   // Create / reset primary test database
   console.log("Preparing test database");
-  execSync("yarn prisma migrate reset --force --skip-generate", {
+  execSync("pnpm exec prisma migrate reset --force --skip-generate", {
     env: {
       ...process.env,
       DATABASE_URL: databaseUrl,

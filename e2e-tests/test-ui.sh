@@ -3,19 +3,19 @@
 set -e
 
 # Ensure Chromium is installed
-yarn playwright install chromium
+pnpm playwright install chromium
 
 # Start Docker
-yarn db:test:start
+pnpm db:test:start
 
 tmux \
-    new-session 'yarn frontend:test:watch' \; \
+    new-session 'pnpm frontend:test:watch' \; \
     setw -g mouse on \; \
-    split-window 'yarn playwright test --ui'
+    split-window 'pnpm playwright test --ui'
 
 finish() {
     # Shutdown Docker
-    yarn db:test:stop
+    pnpm db:test:stop
 }
 
 trap finish EXIT

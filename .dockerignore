@@ -2,9 +2,6 @@
 .parcel-cache
 .swc
 .vscode
-.yarn
-!.yarn/releases
-!.yarn/plugins
 build
 dist
 dist-dev
@@ -15,7 +12,7 @@ node_modules
 .env.sample
 .nvmrc
 .proxyrc
-yarn-error.log
+pnpm-debug.log
 Dockerfile
 *compose.yml
 db/generated
