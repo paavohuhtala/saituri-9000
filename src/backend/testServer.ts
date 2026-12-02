@@ -6,7 +6,7 @@ import { execSync } from "node:child_process";
 import type { PrismaClient } from "../../db/generated/client/index.js";
 import { Parser, Response, type Route, route, router } from "typera-express";
 import { TEST_SERVER_FIRST_PORT, TEST_SERVER_HEALTH_CHECK_PORT, TestApiCommand } from "./testCommon.js";
-import { pino } from "pino";
+import pino from "pino";
 import pretty from "pino-pretty";
 import { mkdir } from "node:fs/promises";
 

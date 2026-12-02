@@ -1,4 +1,4 @@
-import { pino } from "pino";
+import pino from "pino";
 import pretty from "pino-pretty";
 import { PrismaClient } from "../../db/generated/client/index.js";
 import { mkdir } from "node:fs/promises";
