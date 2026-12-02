@@ -1,4 +1,7 @@
+import os from "node:os";
 import { defineConfig } from "vite";
+
+const isWsl = os.release().toLowerCase().includes("microsoft");
 
 function getOutDir() {
   console.log("process.env.SAITURI_ENV", process.env.SAITURI_ENV);
@@ -26,6 +29,10 @@ export default defineConfig({
   },
   server: {
     port: 1234,
+    // WSL2 doesn't deliver file change events for Windows drives (/mnt/...), so without polling edits go unnoticed
+    watch: {
+      usePolling: isWsl,
+    },
     proxy: {
       "/api": {
         target: "http://localhost:3001",
