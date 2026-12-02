@@ -41,6 +41,7 @@ Code in `src/backend` and `src/common` must therefore be erasable TypeScript:
 
 ## Verifying changes
 
-Run `pnpm lint:check` and `pnpm tsc:check`; `pnpm test:e2e:ci` runs the Playwright suite against a Dockerized test
+Run `pnpm lint:check`, `pnpm tsc:check` and `pnpm test:unit` (Node's test runner, for `*.test.ts` files);
+`pnpm test:e2e:ci` runs the Playwright suite against a Dockerized test
 database. The e2e suite covers only the front page and member editing, so check changes to expense groups, expenses
 and payments in the running app as well.

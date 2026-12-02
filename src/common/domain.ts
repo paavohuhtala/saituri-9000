@@ -1,7 +1,9 @@
 import { z } from "zod";
 
+const Name = z.string().trim().min(1);
+
 export const NewMember = z.object({
-  name: z.string(),
+  name: Name,
   phone: z.string().nullable().optional(),
   email: z.string().nullable().optional(),
 });
@@ -14,7 +16,7 @@ export const Member = NewMember.extend({
 export type Member = z.infer<typeof Member>;
 
 export const NewExpenseGroup = z.object({
-  name: z.string(),
+  name: Name,
 });
 export type NewExpenseGroup = z.infer<typeof NewExpenseGroup>;
 
@@ -31,9 +33,9 @@ export const NewExpenseGroupMember = z.object({
 export type NewExpenseGroupMember = z.infer<typeof NewExpenseGroupMember>;
 
 export const NewExpense = z.object({
-  name: z.string(),
+  name: Name,
   // In cents
-  amount: z.int(),
+  amount: z.int().positive(),
   expenseGroupId: z.string(),
   payerId: z.string(),
 });
@@ -60,7 +62,8 @@ export const ExpenseParticipant = NewExpenseParticipant.extend({
 export type ExpenseParticipant = z.infer<typeof ExpenseParticipant>;
 
 export const NewPayment = z.object({
-  amount: z.int(),
+  // In cents
+  amount: z.int().positive(),
   payerId: z.string(),
   payeeId: z.string(),
   expenseGroupId: z.string(),

@@ -93,7 +93,7 @@ export function ExpenseEditor({ initialExpense, expenseGroup, members, onSaveExp
   }, [participantWeights]);
 
   const shareByParticipant = React.useMemo(() => {
-    return calculateShares(amount ?? 0, participantsWithWeights);
+    return calculateShares(Math.round((amount ?? 0) * 100), participantsWithWeights);
   }, [amount, participantsWithWeights]);
 
   const isFormValid = React.useMemo(() => {
@@ -197,7 +197,7 @@ export function ExpenseEditor({ initialExpense, expenseGroup, members, onSaveExp
                       }),
                     );
                   }}
-                  share={share}
+                  share={centsToFloatEur(share) ?? undefined}
                 />
               );
             })}

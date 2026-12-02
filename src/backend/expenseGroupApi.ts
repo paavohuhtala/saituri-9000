@@ -30,6 +30,19 @@ export function createExpenseGroupApi({ db }: BackendContext) {
     await next();
   });
 
+  /** Returns those of `memberIds` that aren't members of the expense group */
+  const findNonMembers = async (expenseGroupId: string, memberIds: string[]) => {
+    const memberships = await db.expenseGroupMember.findMany({
+      where: { expenseGroupId, memberId: { in: memberIds } },
+      select: { memberId: true },
+    });
+    const groupMemberIds = new Set(memberships.map(({ memberId }) => memberId));
+    return memberIds.filter((memberId) => !groupMemberIds.has(memberId));
+  };
+
+  const nonMembersError = (nonMembers: string[]) =>
+    `Not members of the expense group: ${[...new Set(nonMembers)].join(", ")}`;
+
   return new Hono<AppEnv>()
     .get("/expense-groups", async (c) => {
       const expenseGroups = await db.expenseGroup.findMany({
@@ -148,6 +161,17 @@ export function createExpenseGroupApi({ db }: BackendContext) {
     .delete("/expense-groups/:id/members/:memberId", ensureExpenseGroupExists, async (c) => {
       const { id, memberId } = c.req.param();
 
+      // Expenses and payments of members outside the group would still count in its balances
+      const [paidExpenses, participations, payments] = await Promise.all([
+        db.expense.count({ where: { expenseGroupId: id, payerId: memberId } }),
+        db.expenseParticipant.count({ where: { memberId, expense: { expenseGroupId: id } } }),
+        db.payment.count({ where: { expenseGroupId: id, OR: [{ payerId: memberId }, { payeeId: memberId }] } }),
+      ]);
+
+      if (paidExpenses + participations + payments > 0) {
+        return c.text("Member has expenses or payments in the expense group", 409);
+      }
+
       await db.expenseGroupMember.delete({
         where: {
           expenseGroupId_memberId: {
@@ -163,6 +187,11 @@ export function createExpenseGroupApi({ db }: BackendContext) {
     .post("/expense-groups/:id/expenses", ensureExpenseGroupExists, jsonBody(CreateExpenseRequest), async (c) => {
       const expenseGroupId = c.req.param("id");
       const { payerId, name, amount, participants } = c.req.valid("json");
+
+      const nonMembers = await findNonMembers(expenseGroupId, [payerId, ...participants.map((p) => p.memberId)]);
+      if (nonMembers.length > 0) {
+        return c.text(nonMembersError(nonMembers), 400);
+      }
 
       const { id } = await db.expense.create({
         data: {
@@ -187,8 +216,13 @@ export function createExpenseGroupApi({ db }: BackendContext) {
       ensureExpenseGroupExists,
       jsonBody(CreateExpenseRequest),
       async (c) => {
-        const expenseId = c.req.param("expenseId");
+        const { id: expenseGroupId, expenseId } = c.req.param();
         const { payerId, name, amount, participants } = c.req.valid("json");
+
+        const nonMembers = await findNonMembers(expenseGroupId, [payerId, ...participants.map((p) => p.memberId)]);
+        if (nonMembers.length > 0) {
+          return c.text(nonMembersError(nonMembers), 400);
+        }
 
         const expense = await db.expense.findUnique({
           where: {
@@ -223,11 +257,17 @@ export function createExpenseGroupApi({ db }: BackendContext) {
     )
 
     .delete("/expense-groups/:id/expenses/:expenseId", ensureExpenseGroupExists, async (c) => {
-      await db.expense.delete({
-        where: {
-          id: c.req.param("expenseId"),
-        },
-      });
+      const { id: expenseGroupId, expenseId } = c.req.param();
+
+      // Participants reference the expense with ON DELETE RESTRICT, so they have to go first
+      const [, { count }] = await db.$transaction([
+        db.expenseParticipant.deleteMany({ where: { expenseId, expense: { expenseGroupId } } }),
+        db.expense.deleteMany({ where: { id: expenseId, expenseGroupId } }),
+      ]);
+
+      if (count === 0) {
+        return c.text("Expense not found", 404);
+      }
 
       return c.body(null, 200);
     })
@@ -235,6 +275,11 @@ export function createExpenseGroupApi({ db }: BackendContext) {
     .post("/expense-groups/:id/payments", ensureExpenseGroupExists, jsonBody(CreatePaymentRequest), async (c) => {
       const expenseGroupId = c.req.param("id");
       const { payerId, amount, payeeId } = c.req.valid("json");
+
+      const nonMembers = await findNonMembers(expenseGroupId, [payerId, payeeId]);
+      if (nonMembers.length > 0) {
+        return c.text(nonMembersError(nonMembers), 400);
+      }
 
       const { id } = await db.payment.create({
         data: {
@@ -253,8 +298,13 @@ export function createExpenseGroupApi({ db }: BackendContext) {
       ensureExpenseGroupExists,
       jsonBody(CreatePaymentRequest),
       async (c) => {
-        const paymentId = c.req.param("paymentId");
+        const { id: expenseGroupId, paymentId } = c.req.param();
         const { payerId, amount, payeeId } = c.req.valid("json");
+
+        const nonMembers = await findNonMembers(expenseGroupId, [payerId, payeeId]);
+        if (nonMembers.length > 0) {
+          return c.text(nonMembersError(nonMembers), 400);
+        }
 
         const payment = await db.payment.findUnique({
           where: {
