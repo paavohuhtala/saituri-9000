@@ -14,6 +14,7 @@ import { EditExpenseForm } from "./expense/EditExpenseForm";
 import { EditMember } from "./member/EditMember";
 import { EditExpenseGroupMember } from "./member/EditExpenseGroupMember";
 import { CreatePayments } from "./payments/CreatePayments";
+import { EditPayment } from "./payments/EditPayment";
 import type { Crumb, CrumbParams } from "./common/Breadcrumbs";
 
 const root = document.getElementById("root");
@@ -81,6 +82,11 @@ const router = createBrowserRouter([
             path: "payments/new",
             element: <CreatePayments />,
             handle: { crumb: () => [{ label: "Maksut" }, { label: "Maksa velat" }] },
+          },
+          {
+            path: "payments/:paymentId",
+            element: <EditPayment />,
+            handle: { crumb: () => [{ label: "Maksut" }, { label: "Muokkaa maksua" }] },
           },
         ],
       },

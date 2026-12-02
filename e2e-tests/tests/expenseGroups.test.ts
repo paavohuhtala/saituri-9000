@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import { sTest } from "../sTest";
 import type { FrontPageModel } from "../pom/FrontPageModel";
+import type { ExpenseGroupPageModel } from "../pom/ExpenseGroupPageModel";
 
 /** Creates the members and a group with all of them, and opens the group */
 async function createGroupWithMembers(frontPage: FrontPageModel, names = ["Aino", "Bertta"]) {
@@ -163,4 +164,67 @@ sTest("debts are settled with as few payments as possible", async ({ frontPage }
     await expect(groupPage.memberBalance(name)).toHaveText("0,00 €");
     await expect(groupPage.debtsOf(name)).not.toContainText("€");
   }
+});
+
+/** Adds an expense split evenly between all members of the group */
+async function addExpense(groupPage: ExpenseGroupPageModel, name: string, amount: string, payer: string) {
+  const editor = await groupPage.openNewExpense();
+  await editor.nameInput.fill(name);
+  await editor.amountInput.fill(amount);
+  await editor.selectPayer(payer);
+  await editor.save();
+}
+
+sTest("can delete an expense after confirming", async ({ page, frontPage }) => {
+  const groupPage = await createGroupWithMembers(frontPage);
+  await addExpense(groupPage, "Ruokaostokset", "10", "Aino");
+  await addExpense(groupPage, "Polttopuut", "4", "Bertta");
+  await expect(groupPage.memberBalance("Aino")).toHaveText("3,00 €");
+
+  // Cancelling the confirmation keeps the expense
+  const editor = await groupPage.openExpense("Ruokaostokset");
+  await page.getByRole("button", { name: "Poista kulu" }).click();
+  await page.getByRole("button", { name: "Peruuta" }).last().click();
+  await expect(page.getByRole("button", { name: "Poista kulu" })).toBeVisible();
+
+  await editor.delete();
+  await expect(groupPage.expenseRow("Ruokaostokset")).toHaveCount(0);
+  await expect(groupPage.expenseRow("Polttopuut")).toBeVisible();
+  await expect(groupPage.memberBalance("Aino")).toHaveText("− 2,00 €");
+  await expect(groupPage.memberBalance("Bertta")).toHaveText("2,00 €");
+});
+
+sTest("can edit and delete a payment", async ({ frontPage }) => {
+  const groupPage = await createGroupWithMembers(frontPage);
+  await addExpense(groupPage, "Ruokaostokset", "10", "Aino");
+
+  const payments = await groupPage.openPayments();
+  await payments.selectPayer("Bertta");
+  await payments.markAsPaidButtons.click();
+  await expect(payments.noDebtsMessage).toBeVisible();
+
+  await frontPage.goto();
+  await frontPage.openExpenseGroup("Mökkireissu");
+  await expect(groupPage.memberBalance("Bertta")).toHaveText("0,00 €");
+
+  // Bertta actually paid only 3 €
+  let editor = await groupPage.openPayment("Bertta", "5,00 €");
+  await expect(editor.payerSelect.locator("option:checked")).toHaveText("Bertta");
+  await expect(editor.payeeSelect.locator("option:checked")).toHaveText("Aino");
+  await expect(editor.amountInput).toHaveValue("5,00");
+  await editor.amountInput.fill("3");
+  await editor.save();
+
+  await expect(groupPage.paymentsTable.locator("tr", { hasText: "Bertta" })).toContainText("3,00 €");
+  await expect(groupPage.memberBalance("Bertta")).toHaveText("− 2,00 €");
+
+  // A payment can't go from someone to themselves
+  editor = await groupPage.openPayment("Bertta", "3,00 €");
+  await editor.payeeSelect.selectOption({ label: "Bertta" });
+  await expect(editor.saveButton).toBeDisabled();
+  await editor.payeeSelect.selectOption({ label: "Aino" });
+
+  await editor.delete();
+  await expect(groupPage.paymentsTable).toHaveCount(0);
+  await expect(groupPage.memberBalance("Bertta")).toHaveText("− 5,00 €");
 });

@@ -12,6 +12,7 @@ const PaymentsTable = styled(Table)`
     minmax(120px, 1fr)
     minmax(120px, 1fr)
     max-content
+    max-content
     max-content;
 
   td {
@@ -24,10 +25,11 @@ const PaymentsTable = styled(Table)`
 `;
 
 interface Props {
+  expenseGroupId: string;
   payments: PaymentWithDetails[];
 }
 
-export function Payments({ payments }: Props) {
+export function Payments({ expenseGroupId, payments }: Props) {
   if (payments.length === 0) {
     return <p>Ei maksuja.</p>;
   }
@@ -40,6 +42,7 @@ export function Payments({ payments }: Props) {
           <th>Saaja</th>
           <MoneyHeader>Summa</MoneyHeader>
           <th>Aika</th>
+          <th />
         </tr>
       </thead>
       <tbody>
@@ -57,6 +60,9 @@ export function Payments({ payments }: Props) {
             </TextCell>
             <MoneyCell>{centsToEurPrice(payment.amount)}</MoneyCell>
             <TextCell>{parseEET(payment.createdAt).toLocaleString(DateTime.DATETIME_SHORT)}</TextCell>
+            <TextCell>
+              <Link to={`/expense-group/${expenseGroupId}/payments/${payment.id}`}>Muokkaa</Link>
+            </TextCell>
           </tr>
         ))}
       </tbody>

@@ -1,7 +1,7 @@
 import React from "react";
 import { ViewContainer, ViewTitle } from "../common/layout";
 import { Navigate, useNavigate, useParams } from "react-router";
-import { useGetExpenseGroupQuery, useUpdateExpenseMutation } from "../redux/saituriApi";
+import { useDeleteExpenseMutation, useGetExpenseGroupQuery, useUpdateExpenseMutation } from "../redux/saituriApi";
 import { ExpenseEditor } from "./ExpenseEditor";
 import { ButtonLink } from "../common/Button";
 import { Breadcrumbs } from "../common/Breadcrumbs";
@@ -11,6 +11,7 @@ import { LoadingIndicator } from "../common/LoadingIndicator";
 import { delayMs } from "../delay";
 import { skipToken } from "@reduxjs/toolkit/query";
 import { MutationError } from "../common/MutationError";
+import { ConfirmDeleteButton } from "../common/ConfirmDeleteButton";
 
 export function EditExpenseForm() {
   const navigate = useNavigate();
@@ -22,9 +23,20 @@ export function EditExpenseForm() {
   });
   const members = expenseGroup?.members ?? [];
   const [updateExpense, updateExpenseStatus] = useUpdateExpenseMutation();
+  const [deleteExpense, deleteExpenseStatus] = useDeleteExpenseMutation();
+  const isSaving = updateExpenseStatus.isLoading || deleteExpenseStatus.isLoading;
 
   if (!expenseGroupId || !expenseId) {
     return <Navigate to="/" replace />;
+  }
+
+  // Checked before the expense group, which is refetched after saving, and which no longer has a deleted expense
+  if (updateExpenseStatus.isSuccess) {
+    return <SuccessAnimation title="Kulu päivitetty!" />;
+  }
+
+  if (deleteExpenseStatus.isSuccess) {
+    return <SuccessAnimation title="Kulu poistettu!" />;
   }
 
   if (!expenseGroup) {
@@ -46,12 +58,14 @@ export function EditExpenseForm() {
     );
   }
 
-  if (updateExpenseStatus.isSuccess) {
-    return <SuccessAnimation title="Kulu päivitetty!" />;
-  }
+  const returnToGroup = () => {
+    setTimeout(() => {
+      navigate(`/expense-group/${expenseGroupId}`);
+    }, delayMs(1000));
+  };
 
   const onSaveExpense = async (expense: CreateExpenseRequest) => {
-    if (updateExpenseStatus.isLoading) {
+    if (isSaving) {
       return;
     }
 
@@ -61,27 +75,39 @@ export function EditExpenseForm() {
       expenseId: expenseId,
     });
 
-    if (result.error) {
+    if (!result.error) {
+      returnToGroup();
+    }
+  };
+
+  const onDeleteExpense = async () => {
+    if (isSaving) {
       return;
     }
 
-    setTimeout(() => {
-      navigate(`/expense-group/${expenseGroupId}`);
-    }, delayMs(1000));
+    const result = await deleteExpense({ expenseGroupId, expenseId });
+
+    if (!result.error) {
+      returnToGroup();
+    }
   };
 
   return (
     <ViewContainer>
       <Breadcrumbs expenseGroup={expenseGroup} expense={expense} />
-      {updateExpenseStatus.isLoading && <LoadingIndicator />}
+      {isSaving && <LoadingIndicator />}
       <MutationError error={updateExpenseStatus.error} />
+      <MutationError error={deleteExpenseStatus.error} action="Poistaminen" />
       <ExpenseEditor
-        hidden={updateExpenseStatus.isLoading}
+        hidden={isSaving}
         initialExpense={expense}
         expenseGroup={expenseGroup}
         members={members}
         onSaveExpense={onSaveExpense}
       />
+      {!isSaving && (
+        <ConfirmDeleteButton label="Poista kulu" question="Poistetaanko kulu?" onDelete={onDeleteExpense} />
+      )}
     </ViewContainer>
   );
 }

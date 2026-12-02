@@ -1,6 +1,7 @@
 import { type Page, expect } from "@playwright/test";
 import { ExpenseEditorModel } from "./ExpenseEditorModel";
 import { CreatePaymentsModel } from "./CreatePaymentsModel";
+import { PaymentEditorModel } from "./PaymentEditorModel";
 
 export class ExpenseGroupPageModel {
   private readonly page: Page;
@@ -70,6 +71,19 @@ export class ExpenseGroupPageModel {
   async openExpense(name: string): Promise<ExpenseEditorModel> {
     await this.expenseRow(name).getByRole("link", { name: "Muokkaa" }).click();
     return this.expectExpenseEditor();
+  }
+
+  /** Opens the payment on the row that has all the given texts */
+  async openPayment(...texts: string[]): Promise<PaymentEditorModel> {
+    let row = this.paymentsTable.locator("tr");
+    for (const text of texts) {
+      row = row.filter({ hasText: text });
+    }
+    await row.getByRole("link", { name: "Muokkaa" }).click();
+
+    const editor = new PaymentEditorModel(this.page);
+    await expect(editor.amountInput).toBeVisible();
+    return editor;
   }
 
   async openPayments(): Promise<CreatePaymentsModel> {

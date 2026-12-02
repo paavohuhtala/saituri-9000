@@ -59,6 +59,13 @@ export const saituriApi = createApi({
         body: newExpense,
       }),
     }),
+    deleteExpense: builder.mutation<void, { expenseGroupId: string; expenseId: string }>({
+      invalidatesTags: ["ExpenseGroup"],
+      query: ({ expenseGroupId, expenseId }) => ({
+        url: `/expense-groups/${expenseGroupId}/expenses/${expenseId}`,
+        method: "DELETE",
+      }),
+    }),
     getAllMembers: builder.query<MembersResponse, void>({
       providesTags: ["Member"],
       query: () => "/members",
@@ -112,9 +119,11 @@ export const {
   useAddExpenseGroupMemberMutation,
   useCreateExpenseMutation,
   useUpdateExpenseMutation,
+  useDeleteExpenseMutation,
   useGetAllMembersQuery,
   useAddMemberMutation,
   useUpdateMemberMutation,
   useCreatePaymentMutation,
+  useUpdatePaymentMutation,
   useDeletePaymentMutation,
 } = saituriApi;

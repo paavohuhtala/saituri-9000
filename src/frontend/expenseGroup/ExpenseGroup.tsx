@@ -125,7 +125,7 @@ export function ExpenseGroup() {
       <ButtonLink to={`/expense-group/${expenseGroupId}/payments/new`}>
         <IconAxe size={16} /> Maksa velat
       </ButtonLink>
-      <Payments payments={payments} />
+      <Payments expenseGroupId={expenseGroupId} payments={payments} />
     </ViewContainer>
   );
 }

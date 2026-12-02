@@ -36,6 +36,13 @@ export class ExpenseEditorModel {
     await this.payerSelect.selectOption({ label: name });
   }
 
+  /** Deletes the expense, confirming it, and waits until the app has returned to the expense group page */
+  async delete() {
+    await this.page.getByRole("button", { name: "Poista kulu" }).click();
+    await this.page.getByRole("button", { name: "Poista", exact: true }).click();
+    await expect(this.page.getByRole("heading", { name: "Kulut" })).toBeVisible();
+  }
+
   /** Saves and waits until the app has returned to the expense group page */
   async save() {
     await this.saveButton.click();
