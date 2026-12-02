@@ -224,9 +224,10 @@ export function createExpenseGroupApi({ db }: BackendContext) {
           return c.text(nonMembersError(nonMembers), 400);
         }
 
-        const expense = await db.expense.findUnique({
+        const expense = await db.expense.findFirst({
           where: {
             id: expenseId,
+            expenseGroupId,
           },
         });
 
@@ -306,9 +307,10 @@ export function createExpenseGroupApi({ db }: BackendContext) {
           return c.text(nonMembersError(nonMembers), 400);
         }
 
-        const payment = await db.payment.findUnique({
+        const payment = await db.payment.findFirst({
           where: {
             id: paymentId,
+            expenseGroupId,
           },
         });
 
@@ -332,11 +334,18 @@ export function createExpenseGroupApi({ db }: BackendContext) {
     )
 
     .delete("/expense-groups/:id/payments/:paymentId", ensureExpenseGroupExists, async (c) => {
-      await db.payment.delete({
+      const { id: expenseGroupId, paymentId } = c.req.param();
+
+      const { count } = await db.payment.deleteMany({
         where: {
-          id: c.req.param("paymentId"),
+          id: paymentId,
+          expenseGroupId,
         },
       });
+
+      if (count === 0) {
+        return c.text("Payment not found", 404);
+      }
 
       return c.body(null, 200);
     });

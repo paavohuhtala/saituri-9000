@@ -28,11 +28,13 @@ export function createMemberApi({ db }: BackendContext) {
       return c.json(member satisfies DbType<Member>);
     })
     .post("/members", jsonBody(NewMember), async (c) => {
-      const { name } = c.req.valid("json");
+      const { name, email, phone } = c.req.valid("json");
 
       const member = await db.member.create({
         data: {
           name,
+          email,
+          phone,
         },
       });
 
