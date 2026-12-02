@@ -1,11 +1,11 @@
 import _ from "lodash";
 import express from "express";
-import { type BackendContext, type BackendConfig, createPrismaClient } from "./context.js";
-import { createServer } from "./server.js";
+import { type BackendContext, type BackendConfig, createPrismaClient } from "./context.ts";
+import { createServer } from "./server.ts";
 import { execSync } from "node:child_process";
 import type { PrismaClient } from "../../db/generated/client/index.js";
 import { Parser, Response, type Route, route, router } from "typera-express";
-import { TEST_SERVER_FIRST_PORT, TEST_SERVER_HEALTH_CHECK_PORT, TestApiCommand } from "./testCommon.js";
+import { TEST_SERVER_FIRST_PORT, TEST_SERVER_HEALTH_CHECK_PORT, TestApiCommand } from "./testCommon.ts";
 import pino from "pino";
 import pretty from "pino-pretty";
 import { mkdir } from "node:fs/promises";

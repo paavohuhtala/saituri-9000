@@ -1,4 +1,4 @@
-import { centsToFloatEur } from "./money";
+import { centsToFloatEur } from "./money.ts";
 
 export function generateMobilePayAppLink({ phone, amount }: { phone: string; amount: number }) {
   const formattedPhone = transformPhoneNumber(phone);

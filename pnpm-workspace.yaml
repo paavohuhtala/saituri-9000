@@ -3,7 +3,6 @@ shellEmulator: true
 allowBuilds:
   '@prisma/client': false
   '@prisma/engines': true
-  '@swc/core': false
   esbuild: false
   prisma: true
 

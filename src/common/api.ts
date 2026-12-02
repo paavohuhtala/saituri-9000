@@ -1,6 +1,6 @@
 import * as t from "io-ts";
-import type { Expense, ExpenseGroup, ExpenseParticipant, Member, NewExpenseGroup, Payment } from "./domain";
-import type { BalanceMatrix } from "./share";
+import type { Expense, ExpenseGroup, ExpenseParticipant, Member, NewExpenseGroup, Payment } from "./domain.ts";
+import type { BalanceMatrix } from "./share.ts";
 
 export interface ExpenseGroupWithDetails extends ExpenseGroup {
   members: Member[];

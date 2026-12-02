@@ -1,6 +1,6 @@
 import { Parser, Response, type Route, route, router } from "typera-express";
-import { type DbType, type Member, NewMember } from "../common/domain.js";
-import type { BackendContext } from "./context.js";
+import { type DbType, type Member, NewMember } from "../common/domain.ts";
+import type { BackendContext } from "./context.ts";
 
 export function createMemberApi({ db }: BackendContext) {
   const getAllMembers: Route<Response.Ok<DbType<Member[]>>> = route.get("/members").handler(async () => {

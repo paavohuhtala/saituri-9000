@@ -1,10 +1,10 @@
 import bodyParser from "body-parser";
 import express from "express";
 import type { Express } from "express";
-import { createExpenseGroupApi } from "./expenseGroupApi.js";
-import { createMemberApi } from "./memberApi.js";
+import { createExpenseGroupApi } from "./expenseGroupApi.ts";
+import { createMemberApi } from "./memberApi.ts";
 import basicAuth from "express-basic-auth";
-import type { BackendContext } from "./context.js";
+import type { BackendContext } from "./context.ts";
 import { pinoHttp } from "pino-http";
 import type { Request } from "express";
 import type { Response } from "express";

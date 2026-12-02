@@ -2,7 +2,9 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "module": "NodeNext",
-    "moduleResolution": "nodenext",
-    "allowSyntheticDefaultImports": false
-  }
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2024"],
+    "noEmit": true
+  },
+  "include": ["./**/*", "../common/**/*", "../typings/**/*"]
 }

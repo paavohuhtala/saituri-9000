@@ -1,6 +1,6 @@
-import type { ExpenseGroupWithFullDetails } from "./api";
+import type { ExpenseGroupWithFullDetails } from "./api.ts";
 import _ from "lodash";
-import type { DbType } from "./domain";
+import type { DbType } from "./domain.ts";
 
 export type SharesByMemberId = Partial<Record<string, number>>;
 

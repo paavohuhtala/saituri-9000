@@ -1,5 +1,5 @@
-import { createContext } from "./context.js";
-import { createServer } from "./server.js";
+import { createContext } from "./context.ts";
+import { createServer } from "./server.ts";
 
 const context = await createContext();
 
