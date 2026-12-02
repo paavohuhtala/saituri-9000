@@ -1,10 +1,12 @@
 import _ from "lodash";
-import express from "express";
+import { serve } from "@hono/node-server";
+import { Hono } from "hono";
+import { getCookie } from "hono/cookie";
 import { type BackendContext, type BackendConfig, createPrismaClient } from "./context.ts";
 import { createServer } from "./server.ts";
 import { execSync } from "node:child_process";
 import type { PrismaClient } from "./generated/prisma/client.ts";
-import { Parser, Response, type Route, route, router } from "typera-express";
+import { jsonBody } from "./hono.ts";
 import { TEST_SERVER_FIRST_PORT, TEST_SERVER_HEALTH_CHECK_PORT, TestApiCommand } from "./testCommon.ts";
 import pino from "pino";
 import pretty from "pino-pretty";
@@ -114,40 +116,35 @@ async function startTestServers() {
 
   for (let i = 0; i < TEST_INSTANCES; i++) {
     const context = await createTestContext(i);
-    await createServer(context, (server) => {
-      // Read testName from cookie and add it to logger
-      server.use((req, _, next) => {
-        const testName = req.cookies.testName;
+    await createServer(context, (app) => {
+      // Read testName from cookie and add it to the request logger
+      app.use(async (c, next) => {
+        const testName = getCookie(c, "testName");
         if (testName) {
-          req.log.setBindings({ testName });
+          c.var.logger.setBindings({ testName });
         }
-        next();
+        await next();
       });
 
       // Test API uses an RPC-like interface, with a single endpoint
-      const testApiEndpoint: Route<Response.Ok<void | string> | Response.BadRequest<string>> = route
-        .post("/")
-        .use(Parser.body(TestApiCommand))
-        .handler(async (req) => {
-          switch (req.body.kind) {
-            case "database-reset":
-              // Disconnect from the database so that we can reset it
-              await context.db.$disconnect();
+      app.post("/test-api", jsonBody(TestApiCommand), async (c) => {
+        const command = c.req.valid("json");
+        switch (command.kind) {
+          case "database-reset":
+            // Disconnect from the database so that we can reset it
+            await context.db.$disconnect();
 
-              // Push a reset request to the queue and wait for it to be processed
-              await new Promise<void>((resolve) => {
-                resetQueue.push([i, resolve]);
-              });
+            // Push a reset request to the queue and wait for it to be processed
+            await new Promise<void>((resolve) => {
+              resetQueue.push([i, resolve]);
+            });
 
-              return Response.ok();
-            case "foo":
-              console.log("foo");
-              return Response.ok();
-          }
-        });
-
-      const testRouter = router(testApiEndpoint);
-      server.use("/test-api", testRouter.handler());
+            return c.body(null, 200);
+          case "foo":
+            console.log("foo");
+            return c.body(null, 200);
+        }
+      });
     });
   }
 
@@ -155,12 +152,10 @@ async function startTestServers() {
 
   // The health check server is used to signal to Playwright that the test servers are ready
   await new Promise((resolve) => {
-    const server = express();
-    server.get("/", (_, res) => {
-      res.send("OK");
-    });
+    const app = new Hono();
+    app.get("/", (c) => c.text("OK"));
 
-    server.listen(TEST_SERVER_HEALTH_CHECK_PORT, () => {
+    serve({ fetch: app.fetch, port: TEST_SERVER_HEALTH_CHECK_PORT }, () => {
       console.log(`Health check server listening on port ${TEST_SERVER_HEALTH_CHECK_PORT}`);
       resolve(undefined);
     });

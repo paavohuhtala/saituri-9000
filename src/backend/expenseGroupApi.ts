@@ -1,5 +1,5 @@
-import { Parser, type Route, Response, route, router, Middleware, type Router } from "typera-express";
-import { type DbType, NewExpenseGroup, NewExpenseGroupMember } from "../common/domain.ts";
+import { Hono } from "hono";
+import { createMiddleware } from "hono/factory";
 import {
   type AddExpenseGroupResponse,
   CreateExpenseRequest,
@@ -10,13 +10,28 @@ import {
   type ExpenseGroupWithDetails,
   type ExpenseGroupsResponse,
 } from "../common/api.ts";
+import { type DbType, NewExpenseGroup, NewExpenseGroupMember } from "../common/domain.ts";
 import { calculateBalanceMatrix } from "../common/share.ts";
 import type { BackendContext } from "./context.ts";
+import { type AppEnv, jsonBody } from "./hono.ts";
 
-export function createExpenseGroupApi({ db }: BackendContext): Router {
-  const getAllExpenseGroups: Route<Response.Ok<DbType<ExpenseGroupsResponse>>> = route
-    .get("/expense-groups")
-    .handler(async () => {
+export function createExpenseGroupApi({ db }: BackendContext) {
+  const ensureExpenseGroupExists = createMiddleware<AppEnv>(async (c, next) => {
+    const expenseGroup = await db.expenseGroup.findUnique({
+      where: {
+        id: c.req.param("id"),
+      },
+    });
+
+    if (!expenseGroup) {
+      return c.text("Expense group not found", 404);
+    }
+
+    await next();
+  });
+
+  return new Hono<AppEnv>()
+    .get("/expense-groups", async (c) => {
       const expenseGroups = await db.expenseGroup.findMany({
         include: {
           members: {
@@ -39,70 +54,63 @@ export function createExpenseGroupApi({ db }: BackendContext): Router {
         expenseCount: _count.expenses,
       }));
 
-      return Response.ok(mappedGroups);
-    });
+      return c.json(mappedGroups satisfies DbType<ExpenseGroupsResponse>);
+    })
 
-  const getExpenseGroup: Route<
-    Response.Ok<DbType<ExpenseGroupResponse>> | Response.BadRequest<string> | Response.NotFound<string>
-  > = route.get("/expense-groups/:id").handler(async (request) => {
-    const { id } = request.routeParams;
-
-    const expenseGroup = await db.expenseGroup.findUnique({
-      where: {
-        id,
-      },
-      include: {
-        members: {
-          include: {
-            member: true,
+    .get("/expense-groups/:id", async (c) => {
+      const expenseGroup = await db.expenseGroup.findUnique({
+        where: {
+          id: c.req.param("id"),
+        },
+        include: {
+          members: {
+            include: {
+              member: true,
+            },
+            orderBy: {
+              createdAt: "desc",
+            },
           },
-          orderBy: {
-            createdAt: "desc",
+          expenses: {
+            include: {
+              paidBy: true,
+              participants: true,
+            },
+            orderBy: {
+              createdAt: "desc",
+            },
+          },
+          payments: {
+            include: {
+              payer: true,
+              payee: true,
+            },
+            orderBy: {
+              createdAt: "desc",
+            },
           },
         },
-        expenses: {
-          include: {
-            paidBy: true,
-            participants: true,
-          },
-          orderBy: {
-            createdAt: "desc",
-          },
-        },
-        payments: {
-          include: {
-            payer: true,
-            payee: true,
-          },
-          orderBy: {
-            createdAt: "desc",
-          },
-        },
-      },
-    });
+      });
 
-    if (!expenseGroup) {
-      return Response.notFound("Expense group not found");
-    }
+      if (!expenseGroup) {
+        return c.text("Expense group not found", 404);
+      }
 
-    const mappedGroup = {
-      ...expenseGroup,
-      members: expenseGroup.members.map(({ member }) => member),
-    };
+      const mappedGroup = {
+        ...expenseGroup,
+        members: expenseGroup.members.map(({ member }) => member),
+      };
 
-    const response: DbType<ExpenseGroupResponse> = {
-      ...mappedGroup,
-      balanceMatrix: calculateBalanceMatrix(mappedGroup),
-    };
+      const response: DbType<ExpenseGroupResponse> = {
+        ...mappedGroup,
+        balanceMatrix: calculateBalanceMatrix(mappedGroup),
+      };
 
-    return Response.ok(response);
-  });
+      return c.json(response);
+    })
 
-  const createExpenseGroup: Route<Response.Ok<AddExpenseGroupResponse> | Response.BadRequest<string>> = route
-    .post("/expense-groups")
-    .use(Parser.body(NewExpenseGroup))
-    .handler(async (request) => {
-      const { name } = request.body;
+    .post("/expense-groups", jsonBody(NewExpenseGroup), async (c) => {
+      const { name } = c.req.valid("json");
 
       const expenseGroup = await db.expenseGroup.create({
         data: {
@@ -110,83 +118,51 @@ export function createExpenseGroupApi({ db }: BackendContext): Router {
         },
       });
 
-      return Response.ok({ id: expenseGroup.id });
-    });
+      return c.json({ id: expenseGroup.id } satisfies AddExpenseGroupResponse);
+    })
 
-  const addExpenseGroupMember: Route<Response.Ok<void> | Response.BadRequest<string> | Response.NotFound<string>> =
-    route
-      .post("/expense-groups/:id/members")
-      .use(Parser.body(NewExpenseGroupMember))
-      .handler(async (request) => {
-        const { id } = request.routeParams;
-        const { memberId } = request.body;
+    .post("/expense-groups/:id/members", jsonBody(NewExpenseGroupMember), async (c) => {
+      const id = c.req.param("id");
+      const { memberId } = c.req.valid("json");
 
-        const expenseGroup = await db.expenseGroup.findUnique({
-          where: {
-            id,
-          },
-        });
+      const expenseGroup = await db.expenseGroup.findUnique({
+        where: {
+          id,
+        },
+      });
 
-        if (!expenseGroup) {
-          return Response.notFound("Expense group not found");
-        }
+      if (!expenseGroup) {
+        return c.text("Expense group not found", 404);
+      }
 
-        await db.expenseGroupMember.create({
-          data: {
+      await db.expenseGroupMember.create({
+        data: {
+          expenseGroupId: id,
+          memberId,
+        },
+      });
+
+      return c.body(null, 200);
+    })
+
+    .delete("/expense-groups/:id/members/:memberId", ensureExpenseGroupExists, async (c) => {
+      const { id, memberId } = c.req.param();
+
+      await db.expenseGroupMember.delete({
+        where: {
+          expenseGroupId_memberId: {
             expenseGroupId: id,
             memberId,
           },
-        });
-
-        return Response.ok();
+        },
       });
 
-  const ensureExpenseGroupExists: Middleware.ChainedMiddleware<
-    { routeParams: { id: string } },
-    unknown,
-    Response.NotFound<string>
-  > = async ({ routeParams: { id } }) => {
-    const expenseGroup = await db.expenseGroup.findUnique({
-      where: {
-        id,
-      },
-    });
+      return c.body(null, 200);
+    })
 
-    if (!expenseGroup) {
-      return Middleware.stop(Response.notFound("Expense group not found"));
-    }
-
-    return Middleware.next();
-  };
-
-  const removeExpenseGroupMember: Route<Response.Ok<void> | Response.BadRequest<string> | Response.NotFound<string>> =
-    route
-      .delete("/expense-groups/:id/members/:memberId")
-      .use(ensureExpenseGroupExists)
-      .handler(async (request) => {
-        const { id, memberId } = request.routeParams;
-
-        await db.expenseGroupMember.delete({
-          where: {
-            expenseGroupId_memberId: {
-              expenseGroupId: id,
-              memberId,
-            },
-          },
-        });
-
-        return Response.ok();
-      });
-
-  const createExpense: Route<
-    Response.Ok<CreateExpenseResponse> | Response.BadRequest<string> | Response.NotFound<string>
-  > = route
-    .post("/expense-groups/:id/expenses")
-    .use(ensureExpenseGroupExists)
-    .use(Parser.body(CreateExpenseRequest))
-    .handler(async (request) => {
-      const { id: expenseGroupId } = request.routeParams;
-      const { payerId, name, amount, participants } = request.body;
+    .post("/expense-groups/:id/expenses", ensureExpenseGroupExists, jsonBody(CreateExpenseRequest), async (c) => {
+      const expenseGroupId = c.req.param("id");
+      const { payerId, name, amount, participants } = c.req.valid("json");
 
       const { id } = await db.expense.create({
         data: {
@@ -203,74 +179,62 @@ export function createExpenseGroupApi({ db }: BackendContext): Router {
         },
       });
 
-      return Response.ok({ id });
-    });
+      return c.json({ id } satisfies CreateExpenseResponse);
+    })
 
-  const updateExpense: Route<
-    Response.Ok<CreateExpenseResponse> | Response.BadRequest<string> | Response.NotFound<string>
-  > = route
-    .put("/expense-groups/:id/expenses/:expenseId")
-    .use(ensureExpenseGroupExists)
-    .use(Parser.body(CreateExpenseRequest))
-    .handler(async (request) => {
-      const { expenseId } = request.routeParams;
-      const { payerId, name, amount, participants } = request.body;
+    .put(
+      "/expense-groups/:id/expenses/:expenseId",
+      ensureExpenseGroupExists,
+      jsonBody(CreateExpenseRequest),
+      async (c) => {
+        const expenseId = c.req.param("expenseId");
+        const { payerId, name, amount, participants } = c.req.valid("json");
 
-      const expense = await db.expense.findUnique({
-        where: {
-          id: expenseId,
-        },
-      });
-
-      if (!expense) {
-        return Response.notFound("Expense not found");
-      }
-
-      await db.expense.update({
-        where: {
-          id: expenseId,
-        },
-        data: {
-          name,
-          amount,
-          payerId,
-          participants: {
-            deleteMany: {},
-            create: participants.map((participant) => ({
-              memberId: participant.memberId,
-              weight: participant.weight,
-            })),
+        const expense = await db.expense.findUnique({
+          where: {
+            id: expenseId,
           },
-        },
-      });
+        });
 
-      return Response.ok({ id: expenseId });
-    });
+        if (!expense) {
+          return c.text("Expense not found", 404);
+        }
 
-  const deleteExpense: Route<Response.Ok<void> | Response.BadRequest<string> | Response.NotFound<string>> = route
-    .delete("/expense-groups/:id/expenses/:expenseId")
-    .use(ensureExpenseGroupExists)
-    .handler(async (request) => {
-      const { expenseId } = request.routeParams;
+        await db.expense.update({
+          where: {
+            id: expenseId,
+          },
+          data: {
+            name,
+            amount,
+            payerId,
+            participants: {
+              deleteMany: {},
+              create: participants.map((participant) => ({
+                memberId: participant.memberId,
+                weight: participant.weight,
+              })),
+            },
+          },
+        });
 
+        return c.json({ id: expenseId } satisfies CreateExpenseResponse);
+      },
+    )
+
+    .delete("/expense-groups/:id/expenses/:expenseId", ensureExpenseGroupExists, async (c) => {
       await db.expense.delete({
         where: {
-          id: expenseId,
+          id: c.req.param("expenseId"),
         },
       });
 
-      return Response.ok();
-    });
+      return c.body(null, 200);
+    })
 
-  const createPayment: Route<
-    Response.Ok<CreatePaymentResponse> | Response.BadRequest<string> | Response.NotFound<string>
-  > = route
-    .post("/expense-groups/:id/payments")
-    .use(ensureExpenseGroupExists)
-    .use(Parser.body(CreatePaymentRequest))
-    .handler(async (request) => {
-      const { id: expenseGroupId } = request.routeParams;
-      const { payerId, amount, payeeId } = request.body;
+    .post("/expense-groups/:id/payments", ensureExpenseGroupExists, jsonBody(CreatePaymentRequest), async (c) => {
+      const expenseGroupId = c.req.param("id");
+      const { payerId, amount, payeeId } = c.req.valid("json");
 
       const { id } = await db.payment.create({
         data: {
@@ -281,74 +245,49 @@ export function createExpenseGroupApi({ db }: BackendContext): Router {
         },
       });
 
-      return Response.ok({ id });
-    });
+      return c.json({ id } satisfies CreatePaymentResponse);
+    })
 
-  const updatePayment: Route<
-    Response.Ok<CreatePaymentResponse> | Response.BadRequest<string> | Response.NotFound<string>
-  > = route
-    .put("/expense-groups/:id/payments/:paymentId")
-    .use(ensureExpenseGroupExists)
-    .use(Parser.body(CreatePaymentRequest))
-    .handler(async (request) => {
-      const { paymentId } = request.routeParams;
-      const { payerId, amount, payeeId } = request.body;
+    .put(
+      "/expense-groups/:id/payments/:paymentId",
+      ensureExpenseGroupExists,
+      jsonBody(CreatePaymentRequest),
+      async (c) => {
+        const paymentId = c.req.param("paymentId");
+        const { payerId, amount, payeeId } = c.req.valid("json");
 
-      const payment = await db.payment.findUnique({
-        where: {
-          id: paymentId,
-        },
-      });
+        const payment = await db.payment.findUnique({
+          where: {
+            id: paymentId,
+          },
+        });
 
-      if (!payment) {
-        return Response.notFound("Payment not found");
-      }
+        if (!payment) {
+          return c.text("Payment not found", 404);
+        }
 
-      await db.payment.update({
-        where: {
-          id: paymentId,
-        },
-        data: {
-          amount,
-          payerId,
-          payeeId,
-        },
-      });
+        await db.payment.update({
+          where: {
+            id: paymentId,
+          },
+          data: {
+            amount,
+            payerId,
+            payeeId,
+          },
+        });
 
-      return Response.ok({ id: paymentId });
-    });
+        return c.json({ id: paymentId } satisfies CreatePaymentResponse);
+      },
+    )
 
-  const deletePayment: Route<Response.Ok<void> | Response.BadRequest<string> | Response.NotFound<string>> = route
-    .delete("/expense-groups/:id/payments/:paymentId")
-    .use(ensureExpenseGroupExists)
-    .handler(async (request) => {
-      const { paymentId } = request.routeParams;
-
+    .delete("/expense-groups/:id/payments/:paymentId", ensureExpenseGroupExists, async (c) => {
       await db.payment.delete({
         where: {
-          id: paymentId,
+          id: c.req.param("paymentId"),
         },
       });
 
-      return Response.ok();
+      return c.body(null, 200);
     });
-
-  const expenseGroupApi = router(
-    getAllExpenseGroups,
-    getExpenseGroup,
-    createExpenseGroup,
-
-    addExpenseGroupMember,
-    removeExpenseGroupMember,
-
-    createExpense,
-    updateExpense,
-    deleteExpense,
-
-    createPayment,
-    updatePayment,
-    deletePayment,
-  );
-
-  return expenseGroupApi;
 }

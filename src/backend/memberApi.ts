@@ -1,62 +1,49 @@
-import { Parser, Response, type Route, route, router } from "typera-express";
+import { Hono } from "hono";
 import { type DbType, type Member, NewMember } from "../common/domain.ts";
 import type { BackendContext } from "./context.ts";
+import { type AppEnv, jsonBody } from "./hono.ts";
 
 export function createMemberApi({ db }: BackendContext) {
-  const getAllMembers: Route<Response.Ok<DbType<Member[]>>> = route.get("/members").handler(async () => {
-    const members = await db.member.findMany({
-      orderBy: {
-        updatedAt: "desc",
-      },
-    });
+  return new Hono<AppEnv>()
+    .get("/members", async (c) => {
+      const members = await db.member.findMany({
+        orderBy: {
+          updatedAt: "desc",
+        },
+      });
 
-    return Response.ok(members);
-  });
-
-  const getMember: Route<Response.Ok<DbType<Member>> | Response.BadRequest<string> | Response.NotFound<string>> = route
-    .get("/members/:id")
-    .handler(async (request) => {
-      const { id } = request.routeParams;
-
+      return c.json(members satisfies DbType<Member[]>);
+    })
+    .get("/members/:id", async (c) => {
       const member = await db.member.findUnique({
         where: {
-          id,
+          id: c.req.param("id"),
         },
       });
 
       if (!member) {
-        return Response.notFound("Member not found");
+        return c.text("Member not found", 404);
       }
 
-      return Response.ok(member);
-    });
+      return c.json(member satisfies DbType<Member>);
+    })
+    .post("/members", jsonBody(NewMember), async (c) => {
+      const { name } = c.req.valid("json");
 
-  const createMember: Route<Response.Ok<DbType<Member>> | Response.BadRequest<string> | Response.NotFound<string>> =
-    route
-      .post("/members")
-      .use(Parser.body(NewMember))
-      .handler(async (request) => {
-        const { name } = request.body;
-
-        const member = await db.member.create({
-          data: {
-            name,
-          },
-        });
-
-        return Response.ok(member);
+      const member = await db.member.create({
+        data: {
+          name,
+        },
       });
 
-  const updateMember: Route<Response.Ok<DbType<void>> | Response.BadRequest<string> | Response.NotFound<string>> = route
-    .put("/members/:id")
-    .use(Parser.body(NewMember))
-    .handler(async (request) => {
-      const { id } = request.routeParams;
-      const { name, email, phone } = request.body;
+      return c.json(member satisfies DbType<Member>);
+    })
+    .put("/members/:id", jsonBody(NewMember), async (c) => {
+      const { name, email, phone } = c.req.valid("json");
 
       await db.member.update({
         where: {
-          id,
+          id: c.req.param("id"),
         },
         data: {
           name,
@@ -65,9 +52,6 @@ export function createMemberApi({ db }: BackendContext) {
         },
       });
 
-      return Response.ok();
+      return c.body(null, 200);
     });
-
-  const membersApi = router(getAllMembers, getMember, createMember, updateMember);
-  return membersApi;
 }
