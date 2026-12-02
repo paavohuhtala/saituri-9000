@@ -3,10 +3,10 @@ shellEmulator: true
 allowBuilds:
   '@prisma/client': false
   '@prisma/engines': true
-  esbuild: false
   prisma: true
 
 minimumReleaseAgeExclude:
   - '@playwright/test@1.65.2'
   - playwright-core@1.65.2
   - playwright@1.65.2
+  - vite@8.4.1

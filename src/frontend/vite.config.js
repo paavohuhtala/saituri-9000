@@ -14,6 +14,15 @@ export default defineConfig({
   cacheDir: `../../vite-cache/${process.env.SAITURI_ENV ?? "development"}`,
   build: {
     outDir: getOutDir(),
+    rolldownOptions: {
+      onwarn(warning, defaultHandler) {
+        // react-router marks its modules with "use client" for React Server Components, irrelevant in an SPA
+        if (warning.code === "MODULE_LEVEL_DIRECTIVE" && warning.message.includes('"use client"')) {
+          return;
+        }
+        defaultHandler(warning);
+      },
+    },
   },
   server: {
     port: 1234,
