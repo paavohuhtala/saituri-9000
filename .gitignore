@@ -1,7 +1,5 @@
 node_modules
 .env
-.swc
-.parcel-cache
 dist
 dist-dev
 dist-test

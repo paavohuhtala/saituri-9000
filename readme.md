@@ -60,3 +60,31 @@ Tests are run in GitHub Actions as a part of the CI pipeline. Error traces are u
 - The server should now be running on http://localhost:3001 (or whatever you set `PORT` to in `.env`).
 
 You can use `/api/health` for health checks.
+
+### Upgrading
+
+Database migrations are applied automatically when the container starts. Back up the database first, and keep the
+previous image around so you can roll back. Run these in the directory with `saituri-compose.yaml` and `.env`:
+
+```sh
+set -a; . ./.env; set +a
+COMPOSE="docker compose -f saituri-compose.yaml"
+
+# 1. Back up the database
+$COMPOSE exec -T db pg_dump -p "$DB_PORT" -U "$POSTGRES_USER" -Fc "$POSTGRES_DB" > "saituri-$(date +%F).dump"
+
+# 2. Tag the current image (`$COMPOSE images app` shows its name, e.g. saituri-9000-app)
+docker tag saituri-9000-app saituri-9000-app:previous
+
+# 3. Rebuild and restart
+git pull
+$COMPOSE up -d --build
+```
+
+To roll back, restore the backup and start the previous image:
+
+```sh
+docker tag saituri-9000-app:previous saituri-9000-app
+$COMPOSE exec -T db pg_restore -p "$DB_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists < saituri-YYYY-MM-DD.dump
+$COMPOSE up -d --no-build
+```

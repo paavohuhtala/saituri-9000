@@ -1,6 +1,4 @@
 .github
-.parcel-cache
-.swc
 .vscode
 build
 dist
@@ -11,7 +9,6 @@ node_modules
 .env
 .env.sample
 .nvmrc
-.proxyrc
 pnpm-debug.log
 Dockerfile
 *compose.yml
