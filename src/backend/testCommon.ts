@@ -1,18 +1,18 @@
-import * as t from "io-ts";
+import { z } from "zod";
 
 export const TEST_SERVER_HEALTH_CHECK_PORT = 3003;
 export const TEST_SERVER_FIRST_PORT = 3004;
 
-export const TestApiCommand = t.union([
-  t.type({
-    kind: t.literal("database-reset"),
+export const TestApiCommand = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("database-reset"),
   }),
-  t.type({
-    kind: t.literal("foo"),
+  z.object({
+    kind: z.literal("foo"),
   }),
 ]);
 
-export type TestApiCommand = t.TypeOf<typeof TestApiCommand>;
+export type TestApiCommand = z.infer<typeof TestApiCommand>;
 export type TestApiCommandKind = TestApiCommand["kind"];
 
 export type TestApiResponse<K extends TestApiCommandKind> = {

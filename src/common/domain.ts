@@ -1,97 +1,78 @@
-import * as t from "io-ts";
+import { z } from "zod";
 
-export const NewMember = t.intersection([
-  t.type({
-    name: t.string,
-  }),
-  t.partial({
-    phone: t.union([t.string, t.null]),
-    email: t.union([t.string, t.null]),
-  }),
-]);
-export type NewMember = t.TypeOf<typeof NewMember>;
-
-export const Member = t.intersection([
-  NewMember,
-  t.type({
-    id: t.string,
-    createdAt: t.string,
-  }),
-]);
-export type Member = t.TypeOf<typeof Member>;
-
-export const NewExpenseGroup = t.type({
-  name: t.string,
+export const NewMember = z.object({
+  name: z.string(),
+  phone: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
 });
-export type NewExpenseGroup = t.TypeOf<typeof NewExpenseGroup>;
+export type NewMember = z.infer<typeof NewMember>;
 
-export const ExpenseGroup = t.intersection([
-  NewExpenseGroup,
-  t.type({
-    id: t.string,
-    createdAt: t.string,
-    updatedAt: t.string,
-  }),
-]);
-export type ExpenseGroup = t.TypeOf<typeof ExpenseGroup>;
-
-export const NewExpenseGroupMember = t.type({
-  memberId: t.string,
+export const Member = NewMember.extend({
+  id: z.string(),
+  createdAt: z.string(),
 });
-export type NewExpenseGroupMember = t.TypeOf<typeof NewExpenseGroupMember>;
+export type Member = z.infer<typeof Member>;
 
-export const NewExpense = t.type({
-  name: t.string,
+export const NewExpenseGroup = z.object({
+  name: z.string(),
+});
+export type NewExpenseGroup = z.infer<typeof NewExpenseGroup>;
+
+export const ExpenseGroup = NewExpenseGroup.extend({
+  id: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type ExpenseGroup = z.infer<typeof ExpenseGroup>;
+
+export const NewExpenseGroupMember = z.object({
+  memberId: z.string(),
+});
+export type NewExpenseGroupMember = z.infer<typeof NewExpenseGroupMember>;
+
+export const NewExpense = z.object({
+  name: z.string(),
   // In cents
-  amount: t.Integer,
-  expenseGroupId: t.string,
-  payerId: t.string,
+  amount: z.int(),
+  expenseGroupId: z.string(),
+  payerId: z.string(),
 });
-export type NewExpense = t.TypeOf<typeof NewExpense>;
+export type NewExpense = z.infer<typeof NewExpense>;
 
-export const Expense = t.intersection([
-  NewExpense,
-  t.type({
-    id: t.string,
-    createdAt: t.string,
-    updatedAt: t.string,
-  }),
-]);
-export type Expense = t.TypeOf<typeof Expense>;
-
-export const NewExpenseParticipant = t.type({
-  expenseId: t.string,
-  memberId: t.string,
-  weight: t.number,
+export const Expense = NewExpense.extend({
+  id: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
 });
-export type NewExpenseParticipant = t.TypeOf<typeof NewExpenseParticipant>;
+export type Expense = z.infer<typeof Expense>;
 
-export const ExpenseParticipant = t.intersection([
-  NewExpenseParticipant,
-  t.type({
-    createdAt: t.string,
-    updatedAt: t.string,
-  }),
-]);
-export type ExpenseParticipant = t.TypeOf<typeof ExpenseParticipant>;
-
-export const NewPayment = t.type({
-  amount: t.Integer,
-  payerId: t.string,
-  payeeId: t.string,
-  expenseGroupId: t.string,
+export const NewExpenseParticipant = z.object({
+  expenseId: z.string(),
+  memberId: z.string(),
+  weight: z.number(),
 });
-export type NewPayment = t.TypeOf<typeof NewPayment>;
+export type NewExpenseParticipant = z.infer<typeof NewExpenseParticipant>;
 
-export const Payment = t.intersection([
-  NewPayment,
-  t.type({
-    id: t.string,
-    createdAt: t.string,
-    updatedAt: t.string,
-  }),
-]);
-export type Payment = t.TypeOf<typeof Payment>;
+export const ExpenseParticipant = NewExpenseParticipant.extend({
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type ExpenseParticipant = z.infer<typeof ExpenseParticipant>;
+
+export const NewPayment = z.object({
+  amount: z.int(),
+  payerId: z.string(),
+  payeeId: z.string(),
+  expenseGroupId: z.string(),
+});
+export type NewPayment = z.infer<typeof NewPayment>;
+
+export const Payment = NewPayment.extend({
+  id: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Payment = z.infer<typeof Payment>;
 
 // Recursively convert updatedAt and createdAt to Date objects
 // Hack because Prisma returns Date objects but our API returns ISO strings

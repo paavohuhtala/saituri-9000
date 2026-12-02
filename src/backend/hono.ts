@@ -1,9 +1,7 @@
-import type * as t from "io-ts";
-import { isLeft } from "fp-ts/lib/Either.js";
-import { PathReporter } from "io-ts/lib/PathReporter.js";
 import { createMiddleware } from "hono/factory";
 import { validator } from "hono/validator";
 import type pino from "pino";
+import { z } from "zod";
 
 /** Hono environment shared by all routes of the app */
 export interface AppEnv {
@@ -14,16 +12,16 @@ export interface AppEnv {
 }
 
 /**
- * Validates the JSON request body with an io-ts codec. Responds with 400 and a description of the errors when the body
- * is invalid. The decoded body is available as `c.req.valid("json")`.
+ * Validates the JSON request body with a Zod schema. Responds with 400 and a description of the errors when the body
+ * is invalid. The parsed body is available as `c.req.valid("json")`.
  */
-export const jsonBody = <C extends t.Mixed>(codec: C) =>
-  validator("json", (value, c): t.TypeOf<C> | Response => {
-    const result = codec.decode(value);
-    if (isLeft(result)) {
-      return c.text(`Invalid body: ${PathReporter.report(result).join("\n")}`, 400);
+export const jsonBody = <S extends z.ZodType>(schema: S) =>
+  validator("json", (value, c): z.infer<S> | Response => {
+    const result = schema.safeParse(value);
+    if (!result.success) {
+      return c.text(`Invalid body:\n${z.prettifyError(result.error)}`, 400);
     }
-    return result.right;
+    return result.data;
   });
 
 /** Logs every request and provides a request-scoped child logger as `c.var.logger` */
