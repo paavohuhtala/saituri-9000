@@ -1,6 +1,6 @@
 import { styled } from "styled-components";
 import { gray, green, red, blue } from "../theme";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 const BaseButton = styled.button`
   --disabled-bg-color: ${gray.x900};

@@ -7,7 +7,7 @@ import { Select } from "../common/inputs";
 import { useGetAllMembersQuery } from "../redux/saituriApi";
 import { Button, ButtonLink } from "../common/Button";
 import { IconAxe, IconPlus, IconTrademark } from "@tabler/icons-react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router";
 import { Breadcrumbs } from "../common/Breadcrumbs";
 import { Checkbox } from "../common/Checkbox";
 import { BalanceMatrix } from "./BalanceMatrix";

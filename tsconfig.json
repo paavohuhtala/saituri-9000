@@ -6,7 +6,7 @@
     "typeRoots": ["node_modules/@types", "src/typings"],
     "moduleResolution": "bundler",
     "lib": ["DOM", "ES2021"],
-    "jsx": "react",
+    "jsx": "react-jsx",
     "strict": true,
     "skipLibCheck": true,
     "outDir": "build",

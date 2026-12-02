@@ -3,7 +3,7 @@ import { styled } from "styled-components";
 import { gray } from "../theme";
 import { StyledLink } from "./StyledLink";
 import { skeletonStyle } from "./skeleton";
-import type { Link } from "react-router-dom";
+import type { Link } from "react-router";
 
 const CardContainer = styled.div`
   display: flex;

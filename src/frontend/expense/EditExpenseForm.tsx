@@ -1,6 +1,6 @@
 import React from "react";
 import { ViewContainer, ViewTitle } from "../common/layout";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router";
 import { useGetExpenseGroupQuery, useUpdateExpenseMutation } from "../redux/saituriApi";
 import { ExpenseEditor } from "./ExpenseEditor";
 import { ButtonLink } from "../common/Button";

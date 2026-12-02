@@ -5,7 +5,7 @@ import React from "react";
 import { centsToEurPrice } from "../../common/money";
 import { parseEET } from "../../common/date";
 import { DateTime } from "luxon";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 const PaymentsTable = styled(Table)`
   grid-template-columns:

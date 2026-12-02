@@ -1,6 +1,6 @@
 import React from "react";
 import { ViewContainer, ViewTitle } from "../common/layout";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router";
 import { useCreateExpenseMutation, useGetExpenseGroupQuery } from "../redux/saituriApi";
 import { ExpenseEditor } from "./ExpenseEditor";
 import { Breadcrumbs } from "../common/Breadcrumbs";

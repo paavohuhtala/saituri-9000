@@ -1,7 +1,7 @@
 import React from "react";
 import { ViewContainer, ViewTitle } from "../common/layout";
 import { useGetAllMembersQuery } from "../redux/saituriApi";
-import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { MemberEditor } from "./MemberEditor";
 import { Breadcrumbs } from "../common/Breadcrumbs";
 import { LoadingIndicator } from "../common/LoadingIndicator";

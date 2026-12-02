@@ -2,7 +2,7 @@ import { styled } from "styled-components";
 import { MoneyCell, MoneyHeader, Table, TextCell } from "../common/Table";
 import React from "react";
 import type { ExpenseWithDetails } from "../../common/api";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { centsToEurPrice } from "../../common/money";
 
 const ExpensesTable = styled(Table)`

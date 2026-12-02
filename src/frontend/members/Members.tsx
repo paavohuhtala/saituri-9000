@@ -5,7 +5,7 @@ import { skeletonStyle } from "../common/skeleton";
 import { FullWidthTextCell, MoneyCell, MoneyHeader, Table, TextCell } from "../common/Table";
 import { type BalanceMatrix, calculatePersonalBalances } from "../../common/share";
 import { centsToEurPrice } from "../../common/money";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 const MembersTable = styled(Table)<{ $includeBalanceColumn?: boolean }>`
   grid-template-columns:
